@@ -1,0 +1,28 @@
+name: checkin_facial_app
+description: App 3 — Check-in facial com prova de vida. App de estudo.
+publish_to: none
+version: 0.1.0+1
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  checkin_facial_core:
+    path: ../packages/checkin_facial_core
+  checkin_facial_native:
+    path: ../packages/checkin_facial_native
+  material_ui: ^1.11.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  # Flavor usado quando "flutter run" e "flutter build" não recebem --flavor.
+  default-flavor: dev

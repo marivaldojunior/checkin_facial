@@ -1,0 +1,85 @@
+# Check-in facial com prova de vida
+
+App 3 do plano de estudos de Flutter com visão computacional e IA. O app pede ações aleatórias (piscar, sorrir, virar a cabeça) para confirmar uma pessoa real, e depois compara o rosto com o rosto cadastrado. Neste app, a IA roda no lado Dart.
+
+**Fase atual:** Fase 0 — estrutura do monorepo, flavors, CI e a ponte mínima com o Kotlin (consulta da permissão de câmera).
+
+**Próximo passo:** Fase 1 — Detecção: contorno do rosto, ângulos e probabilidades de sorriso e olhos abertos na tela.
+
+Módulos do `scanner-vc-ia-rfid` estudados neste app: `vision-faces`.
+
+## Arquitetura
+
+```
+checkin_facial/
+├── app/                                 # Flutter: UI, estado (Riverpod), adaptadores
+├── packages/
+│   ├── checkin_facial_core/          # Dart puro: domínio, regras, interfaces, fakes
+│   └── checkin_facial_native/        # Plugin Android: Kotlin + ponte Pigeon
+│       └── pigeons/plataforma_api.dart  # Contrato da ponte (fonte do código gerado)
+├── docs/adr/                            # Decisões técnicas
+└── pubspec.yaml                         # Pub workspace + scripts do Melos
+```
+
+| Dart (Flutter) | Kotlin (plugin) |
+| --- | --- |
+| Máquina de estados dos desafios (Riverpod) | Preview e análise com CameraX (câmera frontal) |
+| Filtros de qualidade (tamanho, ângulo, olhos abertos) | ML Kit Face Detection: landmarks, classificação, ângulos de Euler |
+| Embedding do rosto com `tflite_flutter` num `Isolate` | Recorte e alinhamento do rosto no frame |
+| Comparação por similaridade de cosseno | — |
+| Armazenamento do embedding com `flutter_secure_storage` | — |
+
+## Requisitos
+
+- Flutter 3.50 (Dart 3.14) ou mais novo.
+- JDK 17 ou mais novo.
+- Um aparelho Android físico.
+
+## Como rodar
+
+1. Instale as dependências na raiz do monorepo:
+
+   ```powershell
+   flutter pub get
+   ```
+
+2. Conecte o aparelho Android com a depuração USB ligada.
+
+3. Rode o app no flavor dev:
+
+   ```powershell
+   cd app; flutter run --flavor dev
+   ```
+
+## Comandos
+
+| Comando | O que faz |
+| --- | --- |
+| `dart run melos run analyze` | Análise estática em todos os pacotes. |
+| `dart run melos run test` | Todos os testes. |
+| `dart run melos run pigeon` | Gera de novo o código da ponte depois de mudar `pigeons/plataforma_api.dart`. |
+| `flutter run --flavor prod --release` | Roda o flavor prod (rode dentro de `app/`). |
+
+## Flavors
+
+| Flavor | Nome no aparelho | Diferenças |
+| --- | --- | --- |
+| `dev` | Check-in DEV | Faixa "DEV" e ferramentas de depuração. Flavor padrão. |
+| `prod` | Check-in facial | Sem ferramentas de depuração. |
+
+O release ainda assina com a chave de debug. Configure uma chave de release antes de publicar.
+
+## Roadmap
+
+- [x] **Fase 0 — Estrutura:** monorepo, flavors, CI e ponte mínima com o Kotlin.
+- [ ] **Fase 1 — Detecção:** contorno do rosto, ângulos e probabilidades de sorriso e olhos abertos na tela.
+- [ ] **Fase 2 — Prova de vida:** máquina de estados com 3 desafios aleatórios e timeout por desafio.
+- [ ] **Fase 3 — Qualidade:** recusa de captura com rosto pequeno, inclinado ou com pouca luz.
+- [ ] **Fase 4 — Reconhecimento:** cadastro do rosto, geração do embedding e comparação 1:1.
+- [ ] **Fase 5 — Histórico:** registro dos check-ins com data, hora e resultado.
+
+## Cuidados
+
+- **Guarde** só o embedding, nunca a foto. Use criptografia (Android Keystore por meio do `flutter_secure_storage`).
+- **Mostre** um termo de consentimento antes do cadastro. Biometria é dado pessoal sensível na LGPD.
+- **Documente** o limite da solução: esta prova de vida é simples e não resiste a ataques com vídeo.

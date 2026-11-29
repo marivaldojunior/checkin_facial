@@ -1,0 +1,15 @@
+# Dart / Flutter
+.dart_tool/
+build/
+.flutter-plugins-dependencies
+pubspec_overrides.yaml
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Android
+local.properties
+.gradle/
+.kotlin/

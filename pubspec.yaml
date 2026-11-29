@@ -1,0 +1,43 @@
+name: checkin_facial_workspace
+description: Monorepo do App 3 — Check-in facial com prova de vida.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - app
+  - packages/checkin_facial_core
+  - packages/checkin_facial_native
+
+dev_dependencies:
+  melos: ^8.10.1
+
+melos:
+  # Os scripts usam "exec" e "steps" (e não "melos exec ..."), para rodar com
+  # "dart run melos run <script>" sem instalar o Melos de forma global.
+  scripts:
+    analyze:
+      description: Roda a análise estática em todos os pacotes.
+      exec: flutter analyze .
+    test:core:
+      description: Roda os testes do pacote Dart puro.
+      exec: dart test
+      packageFilters:
+        flutter: false
+    test:flutter:
+      description: Roda os testes dos pacotes Flutter que têm a pasta test.
+      exec: flutter test
+      packageFilters:
+        flutter: true
+        dirExists: test
+    test:
+      description: Roda todos os testes.
+      steps:
+        - test:core
+        - test:flutter
+    pigeon:
+      description: Gera o código da ponte Flutter <-> Kotlin.
+      exec: dart run pigeon --input pigeons/plataforma_api.dart && dart format lib
+      packageFilters:
+        scope: checkin_facial_native

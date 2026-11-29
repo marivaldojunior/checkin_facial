@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: Analisar, testar e gerar os builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+          cache: true
+
+      - name: Instalar dependências
+        run: flutter pub get
+
+      - name: Conferir formatação
+        run: dart format --output=none --set-exit-if-changed app/lib app/test packages/checkin_facial_core packages/checkin_facial_native/lib
+
+      - name: Análise estática
+        run: dart run melos run analyze
+
+      - name: Testes
+        run: dart run melos run test
+
+      - name: Build do APK dev (debug)
+        working-directory: app
+        run: flutter build apk --debug --flavor dev
