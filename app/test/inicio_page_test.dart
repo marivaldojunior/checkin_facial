@@ -16,9 +16,19 @@ void main() {
     await tester.pump();
   }
 
+  /// O botão só fica ativo com a permissão de câmera concedida.
+  ButtonStyleButton botaoProvaDeVida(WidgetTester tester) =>
+      tester.widget<ButtonStyleButton>(
+        find.ancestor(
+          of: find.text('Fazer a prova de vida'),
+          matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+        ),
+      );
+
   testWidgets('pede a permissão e mostra o novo estado', (tester) async {
     await abrir(tester, FontePermissaoCameraFake());
     expect(find.text('Negada'), findsOneWidget);
+    expect(botaoProvaDeVida(tester).onPressed, isNull);
 
     await tester.tap(find.text('Permitir'));
     await tester.pump();
@@ -26,6 +36,7 @@ void main() {
 
     expect(find.text('Concedida'), findsOneWidget);
     expect(find.text('Permitir'), findsNothing);
+    expect(botaoProvaDeVida(tester).onPressed, isNotNull);
   });
 
   testWidgets('permissão bloqueada não mostra o botão', (tester) async {

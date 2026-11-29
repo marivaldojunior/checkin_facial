@@ -1,6 +1,6 @@
 name: checkin_facial_core
 description: Domínio do App 3 — Check-in facial com prova de vida. Dart puro, sem Flutter.
-version: 0.2.0
+version: 0.3.0
 publish_to: none
 resolution: workspace
 

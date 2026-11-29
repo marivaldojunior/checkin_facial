@@ -4,8 +4,10 @@ import 'package:checkin_facial_core/checkin_facial_core.dart';
 
 import '../../providers.dart';
 import '../deteccao/deteccao_page.dart';
+import '../prova_de_vida/prova_de_vida_page.dart';
 
-/// Tela inicial: pede a permissão de câmera e abre a detecção de rosto.
+/// Tela inicial: pede a permissão de câmera e abre a detecção de rosto ou a
+/// prova de vida.
 class InicioPage extends ConsumerWidget {
   const InicioPage({super.key});
 
@@ -13,17 +15,23 @@ class InicioPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
     final permissao = ref.watch(permissaoCameraProvider);
+    // A câmera só abre com a permissão concedida: sem permissão, o CameraX
+    // falha ao vincular e o preview fica preto.
+    final cameraLiberada = permissao.value == PermissaoCamera.concedida;
+    void abrir(Widget pagina) =>
+        Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => pagina));
 
     return Scaffold(
       appBar: AppBar(title: Text(ref.watch(ambienteProvider).nomeDoApp)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('App 3 · Fase 1', style: tema.textTheme.titleMedium),
+          Text('App 3 · Fase 2', style: tema.textTheme.titleMedium),
           const SizedBox(height: 8),
           const Text(
-            'Detecção: contorno do rosto, ângulos e probabilidades na tela. '
-            'Próximo passo: Fase 2 (prova de vida com desafios aleatórios).',
+            'Prova de vida: 3 desafios em ordem aleatória, com prazo para '
+            'cada um. Próximo passo: Fase 3 (qualidade da captura).',
           ),
           const SizedBox(height: 16),
           Card(
@@ -50,14 +58,16 @@ class InicioPage extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
-            // A câmera só abre com a permissão concedida: sem permissão, o
-            // CameraX falha ao vincular e o preview fica preto.
-            onPressed: permissao.value == PermissaoCamera.concedida
-                ? () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const DeteccaoPage(),
-                    ),
-                  )
+            onPressed: cameraLiberada
+                ? () => abrir(const ProvaDeVidaPage())
+                : null,
+            icon: const Icon(Icons.verified_user_outlined),
+            label: const Text('Fazer a prova de vida'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: cameraLiberada
+                ? () => abrir(const DeteccaoPage())
                 : null,
             icon: const Icon(Icons.face_retouching_natural),
             label: const Text('Abrir detecção de rosto'),

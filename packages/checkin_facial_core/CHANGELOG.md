@@ -1,3 +1,10 @@
+## 0.3.0
+
+- Fase 2 — Prova de vida: `ProvaDeVida`, uma máquina de estados (`sealed class EstadoProvaDeVida`) com 3 desafios em ordem aleatória e prazo por desafio.
+- Detectores dos desafios (`DetectorDePiscada`, `DetectorDeSorriso`, `DetectorDeVirada`) com os limiares em `LimiaresProvaDeVida`.
+- Reprovação por tempo esgotado, por troca do rosto (`idDeRastreio`) e por mais de 1 rosto.
+- `Random` e relógio injetáveis, para testes determinísticos.
+
 ## 0.2.0
 
 - Fase 1 — Detecção: câmera frontal, contorno do rosto, ângulos de Euler e probabilidades de sorriso e olhos abertos na tela.

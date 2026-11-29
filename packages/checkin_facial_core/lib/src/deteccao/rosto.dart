@@ -31,7 +31,7 @@ final class Ponto {
 ///
 /// Atenção com o lado: na câmera frontal o preview é espelhado, mas os dados
 /// do ML Kit não são. O sinal do ângulo Y para "esquerda" e "direita" precisa
-/// ser conferido no aparelho antes da Fase 2.
+/// ser conferido no aparelho (veja `LimiaresProvaDeVida.sinalYParaEsquerda`).
 ///
 /// As probabilidades vão de 0 a 1 e são `null` quando o ML Kit não consegue
 /// calcular (por exemplo, com o rosto muito de lado). "Olho esquerdo" é o

@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:checkin_facial_core/checkin_facial_core.dart';
 
@@ -27,3 +30,57 @@ final fonteDeRostosProvider = Provider<FonteDeRostos>(
 final frameDeRostosProvider = StreamProvider<FrameDeRostos>(
   (ref) => ref.watch(fonteDeRostosProvider).frames,
 );
+
+/// Relógio da prova de vida. Nos testes, troque por um relógio manual.
+final relogioProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Gerador da ordem dos desafios. Nos testes, troque por `Random(semente)`.
+///
+/// O padrão é o `Random.secure()`: um gerador previsível permite descobrir a
+/// ordem dos desafios antes e preparar um vídeo.
+final geradorAleatorioProvider = Provider<Random>((ref) => Random.secure());
+
+/// Estado da prova de vida da tela aberta.
+///
+/// É `autoDispose`: ao sair da tela, o provider descarta a prova, a
+/// inscrição nos frames e o timer. A próxima visita começa do zero.
+final provaDeVidaProvider =
+    NotifierProvider.autoDispose<ProvaDeVidaController, EstadoProvaDeVida>(
+      ProvaDeVidaController.new,
+    );
+
+/// Liga a [ProvaDeVida] (Dart puro) aos frames da câmera e a um timer.
+class ProvaDeVidaController extends Notifier<EstadoProvaDeVida> {
+  /// Intervalo do timer do prazo. 250 ms deixa a contagem da tela fluida e
+  /// custa pouco: a conta é só uma comparação de datas.
+  static const intervaloDoPrazo = Duration(milliseconds: 250);
+
+  late ProvaDeVida _prova;
+
+  @override
+  EstadoProvaDeVida build() {
+    _prova = ProvaDeVida(
+      random: ref.watch(geradorAleatorioProvider),
+      relogio: ref.watch(relogioProvider),
+    );
+    final inscricao = ref
+        .watch(fonteDeRostosProvider)
+        .frames
+        .listen((frame) => state = _prova.processar(frame));
+    // O timer existe porque o prazo precisa vencer mesmo sem frames (a
+    // câmera pausada, por exemplo). Sem ele, a prova esperaria para sempre.
+    final timer = Timer.periodic(
+      intervaloDoPrazo,
+      (_) => state = _prova.verificarPrazo(),
+    );
+    ref.onDispose(() {
+      inscricao.cancel();
+      timer.cancel();
+    });
+    return _prova.estado;
+  }
+
+  /// Começa uma prova nova, com um sorteio novo. O `invalidateSelf` roda o
+  /// `build` de novo e o `onDispose` cancela a inscrição e o timer antigos.
+  void reiniciar() => ref.invalidateSelf();
+}
