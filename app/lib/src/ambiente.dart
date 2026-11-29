@@ -5,10 +5,18 @@ import 'package:flutter/services.dart';
 /// O Flutter publica o flavor na constante [appFlavor]. Sem flavor (testes,
 /// por exemplo), o ambiente é [dev].
 enum Ambiente {
-  dev(nomeDoApp: 'Check-in DEV', mostrarFaixa: true),
-  prod(nomeDoApp: 'Check-in facial', mostrarFaixa: false);
+  dev(nomeDoApp: 'Check-in DEV', mostrarFaixa: true, mostrarDepuracao: true),
+  prod(
+    nomeDoApp: 'Check-in facial',
+    mostrarFaixa: false,
+    mostrarDepuracao: false,
+  );
 
-  const Ambiente({required this.nomeDoApp, required this.mostrarFaixa});
+  const Ambiente({
+    required this.nomeDoApp,
+    required this.mostrarFaixa,
+    required this.mostrarDepuracao,
+  });
 
   /// Ambiente do build atual.
   static Ambiente get atual => deFlavor(appFlavor);
@@ -24,4 +32,9 @@ enum Ambiente {
 
   /// Mostra a faixa "DEV" no canto da tela.
   final bool mostrarFaixa;
+
+  /// Mostra os números crus (luminância, ângulos, fração do rosto) na prova
+  /// de vida. Servem para calibrar os limites no aparelho, e não para o
+  /// usuário final: por isso ficam só no `dev`.
+  final bool mostrarDepuracao;
 }

@@ -24,6 +24,7 @@ void main() {
       const FrameDeRostos(
         larguraImagem: 480,
         alturaImagem: 640,
+        luminanciaMedia: 87.4,
         rostos: [
           Rosto(
             esquerda: 0,
@@ -58,5 +59,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Ângulos: X 5° · Y -12° · Z 1°'), findsOneWidget);
+    // Fase 3: a luz crua e os motivos de recusa do frame, pelo nome.
+    expect(find.text('Luz: 87 de 255'), findsOneWidget);
+    expect(find.text('Qualidade: maisDeUmRosto'), findsOneWidget);
   });
 }

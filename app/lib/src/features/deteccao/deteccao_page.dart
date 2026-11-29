@@ -7,6 +7,9 @@ import '../../providers.dart';
 
 /// Fase 1: detecção de rosto na câmera frontal, com o contorno desenhado
 /// sobre o preview e os números que a prova de vida (Fase 2) vai usar.
+///
+/// Fase 3: mostra também a luminância e os motivos de recusa da qualidade do
+/// frame atual. É a tela para calibrar os limites no aparelho.
 class DeteccaoPage extends ConsumerWidget {
   /// [preview] existe para os testes: o `AndroidView` real não roda no
   /// ambiente de teste do Flutter.
@@ -18,6 +21,7 @@ class DeteccaoPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final frame = ref.watch(frameDeRostosProvider).value;
     final principal = frame?.principal;
+    final limites = ref.watch(limitesDeQualidadeProvider);
     final tema = Theme.of(context);
 
     return Scaffold(
@@ -39,7 +43,11 @@ class DeteccaoPage extends ConsumerWidget {
                 padding: const EdgeInsets.all(12),
                 child: principal == null
                     ? const Text('Posicione o rosto na frente da câmera.')
-                    : _Medidas(rosto: principal, total: frame!.rostos.length),
+                    : _Medidas(
+                        rosto: principal,
+                        frame: frame!,
+                        limites: limites,
+                      ),
               ),
             ),
           ),
@@ -50,10 +58,15 @@ class DeteccaoPage extends ConsumerWidget {
 }
 
 class _Medidas extends StatelessWidget {
-  const _Medidas({required this.rosto, required this.total});
+  const _Medidas({
+    required this.rosto,
+    required this.frame,
+    required this.limites,
+  });
 
   final Rosto rosto;
-  final int total;
+  final FrameDeRostos frame;
+  final LimitesDeQualidade limites;
 
   /// `null` vira "—": o ML Kit não calcula a probabilidade com o rosto muito
   /// de lado.
@@ -64,6 +77,9 @@ class _Medidas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final total = frame.rostos.length;
+    final luz = frame.luminanciaMedia;
+    final motivos = AvaliadorDeQualidade.motivosDoFrame(frame, limites);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -80,6 +96,12 @@ class _Medidas extends StatelessWidget {
         Text(
           'Ângulos: X ${_graus(rosto.anguloX)} · Y ${_graus(rosto.anguloY)}'
           ' · Z ${_graus(rosto.anguloZ)}',
+        ),
+        Text('Luz: ${luz == null ? '—' : luz.round()} de 255'),
+        Text(
+          motivos.isEmpty
+              ? 'Qualidade: boa'
+              : 'Qualidade: ${motivos.map((m) => m.name).join(', ')}',
         ),
       ],
     );

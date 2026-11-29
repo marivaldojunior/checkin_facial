@@ -2,13 +2,15 @@ import 'dart:math' as math;
 
 import '../biometria/biometria.dart';
 import '../deteccao/rosto.dart';
+import '../qualidade/qualidade.dart';
 import 'detector_de_desafio.dart';
 
 /// Motivo da reprovação, com o texto para a tela.
 enum MotivoReprovacao {
   tempoEsgotado('O tempo do desafio acabou.'),
   rostoTrocado('O rosto mudou no meio da prova.'),
-  maisDeUmRosto('Apareceu mais de um rosto na câmera.');
+  maisDeUmRosto('Apareceu mais de um rosto na câmera.'),
+  qualidadeInsuficiente('A imagem ficou ruim por muito tempo.');
 
   const MotivoReprovacao(this.descricao);
 
@@ -23,12 +25,20 @@ sealed class EstadoProvaDeVida {
 
 /// Antes do primeiro desafio. Ainda não tem prazo: o tempo só começa quando
 /// o desafio aparece na tela, para a pessoa ter o prazo inteiro.
+///
+/// A prova só começa com a qualidade aprovada (Fase 3). Até lá, [qualidade]
+/// diz o que a pessoa precisa corrigir.
 final class AguardandoRosto extends EstadoProvaDeVida {
-  const AguardandoRosto({this.maisDeUmRosto = false});
+  const AguardandoRosto({
+    this.qualidade = const QualidadeRecusada([MotivoRecusa.semRosto]),
+  });
+
+  final QualidadeRecusada qualidade;
 
   /// `true` quando o último frame tinha mais de 1 rosto. Antes do início isso
   /// não reprova, só pede para ficar uma pessoa na frente da câmera.
-  final bool maisDeUmRosto;
+  bool get maisDeUmRosto =>
+      qualidade.motivos.contains(MotivoRecusa.maisDeUmRosto);
 }
 
 final class DesafioEmAndamento extends EstadoProvaDeVida {
@@ -57,6 +67,35 @@ final class DesafioEmAndamento extends EstadoProvaDeVida {
   int get concluidos => numero - 1;
 }
 
+/// O desafio parou porque a qualidade caiu (Fase 3). O prazo do desafio fica
+/// congelado e o progresso parcial do desafio é descartado. Veja o ADR 0003.
+final class DesafioPausado extends EstadoProvaDeVida {
+  const DesafioPausado({
+    required this.desafio,
+    required this.numero,
+    required this.total,
+    required this.tempoRestante,
+    required this.pausaRestante,
+    required this.qualidade,
+  });
+
+  final Desafio desafio;
+  final int numero;
+  final int total;
+
+  /// O tempo do desafio na hora da pausa. Ele não diminui durante a pausa.
+  final Duration tempoRestante;
+
+  /// Quanto ainda resta do limite de pausa da prova inteira. Quando chega a
+  /// zero, a prova reprova por [MotivoReprovacao.qualidadeInsuficiente].
+  final Duration pausaRestante;
+
+  /// O que a pessoa precisa corrigir para o desafio voltar.
+  final QualidadeRecusada qualidade;
+
+  int get concluidos => numero - 1;
+}
+
 final class Aprovado extends EstadoProvaDeVida {
   const Aprovado(this.desafios);
 
@@ -82,22 +121,40 @@ final class Reprovado extends EstadoProvaDeVida {
 ///
 /// O [random] e o [relogio] são injetáveis: os testes usam uma semente fixa e
 /// um relógio manual, e o resultado fica igual em toda execução.
+///
+/// A qualidade (Fase 3) é um portão: a prova só começa e só continua com a
+/// qualidade aprovada pelo [AvaliadorDeQualidade]. A perda de qualidade
+/// pausa o prazo (veja [DesafioPausado] e o ADR 0003).
 final class ProvaDeVida {
   ProvaDeVida({
     math.Random? random,
     DateTime Function()? relogio,
     this.tempoPorDesafio = const Duration(seconds: 8),
+    this.tempoMaximoEmPausa = const Duration(seconds: 10),
+    AvaliadorDeQualidade? qualidade,
   }) : _relogio = relogio ?? DateTime.now,
+       _qualidade = qualidade ?? AvaliadorDeQualidade(),
        desafios = sortearDesafios(random ?? math.Random.secure());
 
   /// O tempo vale para cada desafio, não para a prova inteira: um desafio
   /// difícil (a piscada, por exemplo) não tira tempo dos outros.
   final Duration tempoPorDesafio;
 
+  /// Soma máxima das pausas na prova inteira.
+  ///
+  /// A pausa congela o prazo, e sem um limite ela daria tempo sem fim. Esse
+  /// tempo ajuda um ataque: a pessoa pausa (tampa a câmera, por exemplo),
+  /// procura um trecho de vídeo com o movimento pedido e volta. 10 s dão
+  /// para ajustar a posição algumas vezes e são pouco para preparar a
+  /// resposta. O limite vale para a prova, e não por desafio, para não
+  /// somar 30 s em 3 desafios.
+  final Duration tempoMaximoEmPausa;
+
   /// A ordem sorteada. É pública para a tela e para os testes.
   final List<Desafio> desafios;
 
   final DateTime Function() _relogio;
+  final AvaliadorDeQualidade _qualidade;
 
   EstadoProvaDeVida _estado = const AguardandoRosto();
   int _indice = 0;
@@ -106,6 +163,16 @@ final class ProvaDeVida {
 
   /// O `idDeRastreio` do rosto que começou a prova.
   int? _idDoRosto;
+
+  /// Início da pausa atual (`null` fora da pausa).
+  DateTime? _pausadoDesde;
+
+  /// O tempo do desafio na hora da pausa. Na volta, o prazo novo é
+  /// "agora + este valor".
+  Duration _restanteNaPausa = Duration.zero;
+
+  /// Soma das pausas já terminadas.
+  Duration _tempoEmPausa = Duration.zero;
 
   EstadoProvaDeVida get estado => _estado;
 
@@ -133,29 +200,42 @@ final class ProvaDeVida {
         return _estado = _aguardar(frame);
       case DesafioEmAndamento():
         return _estado = _avaliar(frame);
+      case DesafioPausado():
+        return _estado = _avaliarPausado(frame);
     }
   }
 
   /// Confere o prazo sem frame novo e atualiza o tempo restante. Chame num
   /// timer (por exemplo, a cada 250 ms).
+  ///
+  /// Na pausa, o prazo do desafio não corre, mas o limite de pausa corre.
   EstadoProvaDeVida verificarPrazo() {
-    if (_estado case DesafioEmAndamento()) {
-      _estado = _prazoVencido()
-          ? _reprovar(MotivoReprovacao.tempoEsgotado)
-          : _emAndamento();
+    switch (_estado) {
+      case DesafioEmAndamento():
+        _estado = _prazoVencido()
+            ? _reprovar(MotivoReprovacao.tempoEsgotado)
+            : _emAndamento();
+      case DesafioPausado(:final qualidade):
+        _estado = _pausaEsgotada()
+            ? _reprovar(MotivoReprovacao.qualidadeInsuficiente)
+            : _pausado(qualidade);
+      case AguardandoRosto() || Aprovado() || Reprovado():
+        break;
     }
     return _estado;
   }
 
+  /// Antes do início, nada reprova: a qualidade só diz o que corrigir. O
+  /// frame com 2 pessoas também cai aqui, como um motivo de recusa.
   EstadoProvaDeVida _aguardar(FrameDeRostos frame) {
-    if (frame.rostos.length > 1) {
-      return const AguardandoRosto(maisDeUmRosto: true);
+    switch (_qualidade.avaliar(frame)) {
+      case QualidadeRecusada recusada:
+        return AguardandoRosto(qualidade: recusada);
+      case QualidadeAprovada():
+        // A aprovação garante 1 rosto só no frame.
+        _idDoRosto = frame.principal?.idDeRastreio;
+        return _iniciarDesafio(0);
     }
-    final rosto = frame.principal;
-    if (rosto == null) return const AguardandoRosto();
-
-    _idDoRosto = rosto.idDeRastreio;
-    return _iniciarDesafio(0);
   }
 
   /// A ordem das verificações importa:
@@ -165,29 +245,101 @@ final class ProvaDeVida {
   /// 2. **Segurança depois** (mais de 1 rosto, rosto trocado). O frame
   ///    suspeito reprova antes de contar para o desafio: senão, outra pessoa
   ///    podia fazer o último movimento e aprovar a prova.
-  /// 3. **Desafio por último.**
+  /// 3. **Qualidade** (Fase 3). Ela vem depois da segurança: com 2 rostos, a
+  ///    prova reprova, e não só pausa. Um frame ruim pausa o desafio e não
+  ///    chega ao detector.
+  /// 4. **Desafio por último.**
   EstadoProvaDeVida _avaliar(FrameDeRostos frame) {
     if (_prazoVencido()) return _reprovar(MotivoReprovacao.tempoEsgotado);
 
-    if (frame.rostos.length > 1) {
-      return _reprovar(MotivoReprovacao.maisDeUmRosto);
-    }
+    if (_suspeito(frame) case final motivo?) return _reprovar(motivo);
 
-    final rosto = frame.principal;
-    // Frame sem rosto (a pessoa saiu do quadro ou a luz piorou): o desafio
-    // continua e o prazo continua a correr. Se o rosto voltar, o ML Kit
-    // costuma dar um ID novo, e a regra abaixo reprova. É de propósito: sem
-    // o rastreio contínuo, não dá para garantir que é a mesma pessoa.
-    if (rosto == null) return _emAndamento();
+    final qualidade = _avaliarQualidade(frame);
+    // O frame sem rosto (a pessoa saiu do quadro ou a luz piorou) também
+    // pausa, com o motivo `semRosto`. Se o rosto voltar, o ML Kit costuma dar
+    // um ID novo, e a regra de troca de rosto reprova. É de propósito: sem o
+    // rastreio contínuo, não dá para garantir que é a mesma pessoa.
+    if (qualidade is QualidadeRecusada) return _pausar(qualidade);
 
-    if (_rostoTrocado(rosto)) return _reprovar(MotivoReprovacao.rostoTrocado);
-
-    if (!_detector!.processar(rosto)) return _emAndamento();
+    // Com a qualidade aprovada, o frame tem exatamente 1 rosto.
+    if (!_detector!.processar(frame.principal!)) return _emAndamento();
 
     final proximo = _indice + 1;
     return proximo == desafios.length
         ? Aprovado(List.unmodifiable(desafios))
         : _iniciarDesafio(proximo);
+  }
+
+  /// Na pausa, a segurança vale do mesmo jeito: a troca de pessoa durante a
+  /// pausa reprova. O desafio volta só depois de a qualidade ficar aprovada
+  /// de novo (com os frames de estabilidade).
+  EstadoProvaDeVida _avaliarPausado(FrameDeRostos frame) {
+    if (_pausaEsgotada()) {
+      return _reprovar(MotivoReprovacao.qualidadeInsuficiente);
+    }
+
+    if (_suspeito(frame) case final motivo?) return _reprovar(motivo);
+
+    return switch (_avaliarQualidade(frame)) {
+      QualidadeRecusada recusada => _pausado(recusada),
+      QualidadeAprovada() => _retomar(),
+    };
+  }
+
+  /// Mais de 1 rosto ou rosto trocado. Durante a prova, os 2 reprovam.
+  MotivoReprovacao? _suspeito(FrameDeRostos frame) {
+    if (frame.rostos.length > 1) return MotivoReprovacao.maisDeUmRosto;
+    final rosto = frame.principal;
+    if (rosto != null && _rostoTrocado(rosto)) {
+      return MotivoReprovacao.rostoTrocado;
+    }
+    return null;
+  }
+
+  /// No desafio "vire a cabeça", o ângulo Y é o próprio movimento pedido, e
+  /// o limite do Y fica desligado.
+  ResultadoQualidade _avaliarQualidade(FrameDeRostos frame) => _qualidade
+      .avaliar(frame, permitirGiroLateral: desafios[_indice] is VirarCabeca);
+
+  /// Congela o tempo restante do desafio.
+  DesafioPausado _pausar(QualidadeRecusada qualidade) {
+    final agora = _relogio();
+    final restante = _prazo!.difference(agora);
+    _restanteNaPausa = restante.isNegative ? Duration.zero : restante;
+    _pausadoDesde = agora;
+    return _pausado(qualidade);
+  }
+
+  /// Volta ao desafio com o tempo que restava e com um detector **novo**.
+  ///
+  /// O detector novo descarta o progresso parcial (por exemplo, os olhos já
+  /// fechados de uma piscada). Assim, o desafio precisa de uma sequência
+  /// contínua de frames bons: não dá para juntar um pedaço antes da pausa
+  /// com outro depois. O custo é pequeno: cada desafio leva menos de 1 s.
+  EstadoProvaDeVida _retomar() {
+    final agora = _relogio();
+    _tempoEmPausa += agora.difference(_pausadoDesde!);
+    _pausadoDesde = null;
+    _prazo = agora.add(_restanteNaPausa);
+    _detector = DetectorDeDesafio.para(desafios[_indice]);
+    return _emAndamento();
+  }
+
+  Duration _pausaTotal() =>
+      _tempoEmPausa + _relogio().difference(_pausadoDesde!);
+
+  bool _pausaEsgotada() => _pausaTotal() >= tempoMaximoEmPausa;
+
+  DesafioPausado _pausado(QualidadeRecusada qualidade) {
+    final pausaRestante = tempoMaximoEmPausa - _pausaTotal();
+    return DesafioPausado(
+      desafio: desafios[_indice],
+      numero: _indice + 1,
+      total: desafios.length,
+      tempoRestante: _restanteNaPausa,
+      pausaRestante: pausaRestante.isNegative ? Duration.zero : pausaRestante,
+      qualidade: qualidade,
+    );
   }
 
   /// Compara o ID só quando os 2 lados têm ID.

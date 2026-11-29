@@ -40,6 +40,12 @@ final relogioProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 /// ordem dos desafios antes e preparar um vídeo.
 final geradorAleatorioProvider = Provider<Random>((ref) => Random.secure());
 
+/// Limites da qualidade da captura (Fase 3). O padrão vem do `_core`. Para
+/// calibrar no aparelho, troque aqui ou com `overrideWithValue` nos testes.
+final limitesDeQualidadeProvider = Provider<LimitesDeQualidade>(
+  (ref) => const LimitesDeQualidade(),
+);
+
 /// Estado da prova de vida da tela aberta.
 ///
 /// É `autoDispose`: ao sair da tela, o provider descarta a prova, a
@@ -62,6 +68,11 @@ class ProvaDeVidaController extends Notifier<EstadoProvaDeVida> {
     _prova = ProvaDeVida(
       random: ref.watch(geradorAleatorioProvider),
       relogio: ref.watch(relogioProvider),
+      // Um avaliador novo a cada prova: a estabilidade da prova anterior não
+      // pode aprovar o início da próxima.
+      qualidade: AvaliadorDeQualidade(
+        limites: ref.watch(limitesDeQualidadeProvider),
+      ),
     );
     final inscricao = ref
         .watch(fonteDeRostosProvider)
@@ -69,6 +80,7 @@ class ProvaDeVidaController extends Notifier<EstadoProvaDeVida> {
         .listen((frame) => state = _prova.processar(frame));
     // O timer existe porque o prazo precisa vencer mesmo sem frames (a
     // câmera pausada, por exemplo). Sem ele, a prova esperaria para sempre.
+    // Ele também conta o limite de pausa da qualidade.
     final timer = Timer.periodic(
       intervaloDoPrazo,
       (_) => state = _prova.verificarPrazo(),

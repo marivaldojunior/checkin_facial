@@ -5,9 +5,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../providers.dart';
 import '../deteccao/deteccao_page.dart';
+import '../qualidade/painel_de_depuracao.dart';
 
 /// Fase 2: prova de vida com 3 desafios aleatórios (piscar, sorrir e virar a
 /// cabeça) e prazo para cada um.
+///
+/// Fase 3: a prova só anda com a qualidade aprovada. A tela mostra o que a
+/// pessoa precisa corrigir e, no `dev`, os números crus da qualidade.
 ///
 /// A tela só mostra o estado. Todas as regras ficam na `ProvaDeVida` do
 /// `_core`, testada sem Flutter.
@@ -25,6 +29,7 @@ class ProvaDeVidaPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final estado = ref.watch(provaDeVidaProvider);
     final frame = ref.watch(frameDeRostosProvider).value;
+    final depuracao = ref.watch(ambienteProvider).mostrarDepuracao;
     final tema = Theme.of(context);
 
     return Scaffold(
@@ -38,6 +43,28 @@ class ProvaDeVidaPage extends ConsumerWidget {
           IgnorePointer(
             child: CustomPaint(painter: PintorDeRostos(frame: frame)),
           ),
+          if (depuracao)
+            Positioned(
+              left: 8,
+              top: 8,
+              child: Card(
+                color: tema.colorScheme.surface.withValues(alpha: 0.8),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: PainelDeDepuracao(
+                    frame: frame,
+                    limites: ref.watch(limitesDeQualidadeProvider),
+                    framesBonsSeguidos: switch (estado) {
+                      AguardandoRosto(:final qualidade) ||
+                      DesafioPausado(
+                        :final qualidade,
+                      ) => qualidade.framesBonsSeguidos,
+                      _ => null,
+                    },
+                  ),
+                ),
+              ),
+            ),
           Positioned(
             left: 16,
             right: 16,
@@ -76,11 +103,16 @@ class _Painel extends StatelessWidget {
     // O `switch` sobre a `sealed class` é exaustivo: um estado novo no
     // `_core` quebra a compilação aqui até a tela tratar o caso.
     return switch (estado) {
-      AguardandoRosto(maisDeUmRosto: true) => const Text(
-        'Deixe só uma pessoa na frente da câmera.',
-      ),
-      AguardandoRosto() => const Text(
-        'Posicione o rosto na frente da câmera para começar.',
+      // A tela mostra só o motivo principal. Vários textos ao mesmo tempo
+      // confundem, e corrigir o primeiro muitas vezes corrige os outros.
+      AguardandoRosto(:final qualidade) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(qualidade.principal.mensagem, style: tema.textTheme.titleMedium),
+          const SizedBox(height: 4),
+          const Text('A prova começa quando a imagem estiver boa.'),
+        ],
       ),
       DesafioEmAndamento(
         :final desafio,
@@ -100,6 +132,40 @@ class _Painel extends StatelessWidget {
             LinearProgressIndicator(value: concluidos / total),
             const SizedBox(height: 8),
             Text('Tempo restante: ${_segundos(tempoRestante)} s'),
+          ],
+        ),
+      DesafioPausado(
+        :final desafio,
+        :final numero,
+        :final total,
+        :final concluidos,
+        :final tempoRestante,
+        :final pausaRestante,
+        :final qualidade,
+      ) =>
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Desafio $numero de $total · pausado',
+              style: tema.textTheme.labelLarge,
+            ),
+            const SizedBox(height: 4),
+            // A correção vem antes da instrução do desafio: sem ela, o
+            // desafio não volta.
+            Text(
+              qualidade.principal.mensagem,
+              style: tema.textTheme.headlineSmall?.copyWith(
+                color: tema.colorScheme.error,
+              ),
+            ),
+            Text('Depois: ${desafio.instrucao.toLowerCase()}'),
+            const SizedBox(height: 12),
+            LinearProgressIndicator(value: concluidos / total),
+            const SizedBox(height: 8),
+            Text('Tempo restante: ${_segundos(tempoRestante)} s (parado)'),
+            Text('Limite de pausa: ${_segundos(pausaRestante)} s'),
           ],
         ),
       Aprovado() => _Resultado(

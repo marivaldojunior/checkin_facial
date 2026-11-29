@@ -383,7 +383,12 @@ data class FrameDeRostosMsg (
   val larguraImagem: Long,
   val alturaImagem: Long,
   val rostos: List<RostoMsg>,
-  val timestampMs: Long
+  val timestampMs: Long,
+  /**
+   * Média do plano Y do frame, de 0 a 255 (Fase 3). Vai crua: o limite de
+   * "pouca luz" fica no Dart.
+   */
+  val luminanciaMedia: Double
 )
  {
   companion object {
@@ -392,7 +397,8 @@ data class FrameDeRostosMsg (
       val alturaImagem = pigeonVar_list[1] as Long
       val rostos = pigeonVar_list[2] as List<RostoMsg>
       val timestampMs = pigeonVar_list[3] as Long
-      return FrameDeRostosMsg(larguraImagem, alturaImagem, rostos, timestampMs)
+      val luminanciaMedia = pigeonVar_list[4] as Double
+      return FrameDeRostosMsg(larguraImagem, alturaImagem, rostos, timestampMs, luminanciaMedia)
     }
   }
   fun toList(): List<Any?> {
@@ -401,6 +407,7 @@ data class FrameDeRostosMsg (
       alturaImagem,
       rostos,
       timestampMs,
+      luminanciaMedia,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -411,7 +418,7 @@ data class FrameDeRostosMsg (
       return true
     }
     val other = other as FrameDeRostosMsg
-    return PlataformaApiPigeonUtils.deepEquals(this.larguraImagem, other.larguraImagem) && PlataformaApiPigeonUtils.deepEquals(this.alturaImagem, other.alturaImagem) && PlataformaApiPigeonUtils.deepEquals(this.rostos, other.rostos) && PlataformaApiPigeonUtils.deepEquals(this.timestampMs, other.timestampMs)
+    return PlataformaApiPigeonUtils.deepEquals(this.larguraImagem, other.larguraImagem) && PlataformaApiPigeonUtils.deepEquals(this.alturaImagem, other.alturaImagem) && PlataformaApiPigeonUtils.deepEquals(this.rostos, other.rostos) && PlataformaApiPigeonUtils.deepEquals(this.timestampMs, other.timestampMs) && PlataformaApiPigeonUtils.deepEquals(this.luminanciaMedia, other.luminanciaMedia)
   }
 
   override fun hashCode(): Int {
@@ -420,10 +427,11 @@ data class FrameDeRostosMsg (
     result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.alturaImagem)
     result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.rostos)
     result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.timestampMs)
+    result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.luminanciaMedia)
     return result
   }
   override fun toString(): String {
-    return "FrameDeRostosMsg(larguraImagem=$larguraImagem, alturaImagem=$alturaImagem, rostos=$rostos, timestampMs=$timestampMs)"
+    return "FrameDeRostosMsg(larguraImagem=$larguraImagem, alturaImagem=$alturaImagem, rostos=$rostos, timestampMs=$timestampMs, luminanciaMedia=$luminanciaMedia)"
   }
 }
 private open class PlataformaApiPigeonCodec : StandardMessageCodec() {

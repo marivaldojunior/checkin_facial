@@ -2,9 +2,9 @@
 
 App 3 do plano de estudos de Flutter com visão computacional e IA. O app pede ações aleatórias (piscar, sorrir, virar a cabeça) para confirmar uma pessoa real, e depois compara o rosto com o rosto cadastrado. Neste app, a IA roda no lado Dart.
 
-**Fase atual:** Fase 2 — Prova de vida: máquina de estados com 3 desafios em ordem aleatória (piscar, sorrir, virar a cabeça) e prazo para cada desafio. A prova reprova se o rosto mudar no meio ou se aparecer mais de 1 rosto.
+**Fase atual:** Fase 3 — Qualidade: a prova de vida só começa e só continua quando o rosto está grande, de frente, inteiro na imagem e com luz suficiente. A perda de qualidade pausa o desafio, com o prazo congelado e um limite total de pausa (ADR 0003). No flavor dev, um painel mostra a luz, os ângulos e os motivos de recusa.
 
-**Próximo passo:** Fase 3 — Qualidade: recusa de captura com rosto pequeno, inclinado ou com pouca luz.
+**Próximo passo:** Fase 4 — Reconhecimento: cadastro do rosto, geração do embedding e comparação 1:1.
 
 **Conferir no aparelho:** o sinal do ângulo Y para "esquerda" (`LimiaresProvaDeVida.sinalYParaEsquerda`) e se o `idDeRastreio` vem preenchido com o contorno ligado. Veja o [ADR 0002](docs/adr/0002-maquina-de-estados-prova-de-vida.md).
 
@@ -76,7 +76,7 @@ O release ainda assina com a chave de debug. Configure uma chave de release ante
 - [x] **Fase 0 — Estrutura:** monorepo, flavors, CI e ponte mínima com o Kotlin.
 - [x] **Fase 1 — Detecção:** contorno do rosto, ângulos e probabilidades de sorriso e olhos abertos na tela.
 - [x] **Fase 2 — Prova de vida:** máquina de estados com 3 desafios aleatórios e timeout por desafio.
-- [ ] **Fase 3 — Qualidade:** recusa de captura com rosto pequeno, inclinado ou com pouca luz.
+- [x] **Fase 3 — Qualidade:** recusa de captura com rosto pequeno, inclinado ou com pouca luz.
 - [ ] **Fase 4 — Reconhecimento:** cadastro do rosto, geração do embedding e comparação 1:1.
 - [ ] **Fase 5 — Histórico:** registro dos check-ins com data, hora e resultado.
 

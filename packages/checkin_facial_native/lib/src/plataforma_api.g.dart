@@ -312,6 +312,7 @@ class FrameDeRostosMsg {
     required this.alturaImagem,
     required this.rostos,
     required this.timestampMs,
+    required this.luminanciaMedia,
   });
 
   int larguraImagem;
@@ -322,8 +323,18 @@ class FrameDeRostosMsg {
 
   int timestampMs;
 
+  /// Média do plano Y do frame, de 0 a 255 (Fase 3). Vai crua: o limite de
+  /// "pouca luz" fica no Dart.
+  double luminanciaMedia;
+
   List<Object?> _toList() {
-    return <Object?>[larguraImagem, alturaImagem, rostos, timestampMs];
+    return <Object?>[
+      larguraImagem,
+      alturaImagem,
+      rostos,
+      timestampMs,
+      luminanciaMedia,
+    ];
   }
 
   Object encode() {
@@ -337,6 +348,7 @@ class FrameDeRostosMsg {
       alturaImagem: result[1]! as int,
       rostos: (result[2]! as List<Object?>).cast<RostoMsg>(),
       timestampMs: result[3]! as int,
+      luminanciaMedia: result[4]! as double,
     );
   }
 
@@ -352,7 +364,8 @@ class FrameDeRostosMsg {
     return _deepEquals(larguraImagem, other.larguraImagem) &&
         _deepEquals(alturaImagem, other.alturaImagem) &&
         _deepEquals(rostos, other.rostos) &&
-        _deepEquals(timestampMs, other.timestampMs);
+        _deepEquals(timestampMs, other.timestampMs) &&
+        _deepEquals(luminanciaMedia, other.luminanciaMedia);
   }
 
   @override
@@ -361,7 +374,7 @@ class FrameDeRostosMsg {
 
   @override
   String toString() {
-    return 'FrameDeRostosMsg(larguraImagem: $larguraImagem, alturaImagem: $alturaImagem, rostos: $rostos, timestampMs: $timestampMs)';
+    return 'FrameDeRostosMsg(larguraImagem: $larguraImagem, alturaImagem: $alturaImagem, rostos: $rostos, timestampMs: $timestampMs, luminanciaMedia: $luminanciaMedia)';
   }
 }
 

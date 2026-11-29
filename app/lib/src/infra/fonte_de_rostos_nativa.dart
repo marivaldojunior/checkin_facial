@@ -14,6 +14,7 @@ final class FonteDeRostosNativa implements FonteDeRostos {
     (msg) => FrameDeRostos(
       larguraImagem: msg.larguraImagem.toDouble(),
       alturaImagem: msg.alturaImagem.toDouble(),
+      luminanciaMedia: msg.luminanciaMedia,
       rostos: [
         for (final r in msg.rostos)
           Rosto(

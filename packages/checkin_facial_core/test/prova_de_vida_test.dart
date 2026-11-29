@@ -54,9 +54,20 @@ void main() {
   late DateTime agora;
   late ProvaDeVida prova;
 
+  /// Estes testes cuidam dos desafios. A estabilidade da qualidade fica em
+  /// 1 frame, para 1 frame bom iniciar a prova como na Fase 2. Os testes da
+  /// qualidade com os limites padrão ficam em `prova_de_vida_qualidade_test`.
+  ProvaDeVida novaProva(int semente) => ProvaDeVida(
+    random: Random(semente),
+    relogio: () => agora,
+    qualidade: AvaliadorDeQualidade(
+      limites: const LimitesDeQualidade(framesParaAprovar: 1),
+    ),
+  );
+
   setUp(() {
     agora = DateTime(2026, 11, 29, 10);
-    prova = ProvaDeVida(random: Random(42), relogio: () => agora);
+    prova = novaProva(42);
   });
 
   /// Cumpre o desafio atual, qualquer que seja o sorteado.
@@ -154,7 +165,7 @@ void main() {
 
     test('aprova com várias sementes (todas as ordens)', () {
       for (var semente = 0; semente < 20; semente++) {
-        prova = ProvaDeVida(random: Random(semente), relogio: () => agora);
+        prova = novaProva(semente);
         prova.processar(frame([rosto()]));
         cumprirDesafioAtual();
         cumprirDesafioAtual();
@@ -177,10 +188,12 @@ void main() {
       expect(segundo.prazo, agora.add(prova.tempoPorDesafio));
     });
 
-    test('frames sem rosto no meio não reprovam', () {
+    test('frames sem rosto no meio pausam, sem reprovar', () {
       prova.processar(frame([rosto()]));
 
-      expect(prova.processar(frame([])), isA<DesafioEmAndamento>());
+      expect(prova.processar(frame([])), isA<DesafioPausado>());
+      // 1 frame bom retoma (a estabilidade aqui é de 1 frame).
+      expect(prova.processar(frame([rosto()])), isA<DesafioEmAndamento>());
       expect(cumprirDesafioAtual(), isA<DesafioEmAndamento>());
     });
 

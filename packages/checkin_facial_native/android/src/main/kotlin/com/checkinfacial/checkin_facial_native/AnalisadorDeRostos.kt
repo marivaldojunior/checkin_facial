@@ -26,6 +26,9 @@ import com.google.mlkit.vision.face.FaceDetectorOptions
  *
  * Câmera frontal: as caixas do ML Kit **não** são espelhadas, mas o preview é.
  * O Dart espelha o eixo X na hora de desenhar (`ConversorDeCoordenadas`).
+ *
+ * Fase 3: cada frame leva também a luminância média (veja [luminanciaMedia]).
+ * O número vai cru. O Dart decide o que é "pouca luz".
  */
 @androidx.annotation.OptIn(markerClass = [ExperimentalGetImage::class])
 internal class AnalisadorDeRostos(
@@ -53,6 +56,10 @@ internal class AnalisadorDeRostos(
         val emPe = rotacao == 90 || rotacao == 270
         val largura = if (emPe) imageProxy.height else imageProxy.width
         val altura = if (emPe) imageProxy.width else imageProxy.height
+        // Mede a luz aqui, antes do ML Kit e na thread de análise: a imagem
+        // ainda está aberta, e o `close()` só acontece no fim do `process`.
+        // A média não depende da rotação, então usa o frame como ele vem.
+        val luz = luminanciaMedia(imageProxy)
 
         detector.process(InputImage.fromMediaImage(mediaImage, rotacao))
             .addOnSuccessListener { rostos ->
@@ -85,6 +92,7 @@ internal class AnalisadorDeRostos(
                             )
                         },
                         timestampMs = System.currentTimeMillis(),
+                        luminanciaMedia = luz,
                     ),
                 )
             }

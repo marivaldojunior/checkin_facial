@@ -75,12 +75,17 @@ class FrameDeRostosMsg {
     required this.alturaImagem,
     required this.rostos,
     required this.timestampMs,
+    required this.luminanciaMedia,
   });
 
   int larguraImagem;
   int alturaImagem;
   List<RostoMsg> rostos;
   int timestampMs;
+
+  /// Média do plano Y do frame, de 0 a 255 (Fase 3). Vai crua: o limite de
+  /// "pouca luz" fica no Dart.
+  double luminanciaMedia;
 }
 
 /// Métodos que o Dart chama no Kotlin. Cada fase adiciona métodos aqui.

@@ -1,3 +1,10 @@
+## 0.4.0
+
+- Fase 3 — Qualidade: `AvaliadorDeQualidade`, com os limites em `LimitesDeQualidade` (fração do rosto, bordas, ângulos X, Y e Z, luz e 1 rosto só) e o resultado `sealed` (`QualidadeAprovada` ou `QualidadeRecusada` com os motivos).
+- Estabilidade: a qualidade fica aprovada só depois de N frames bons seguidos.
+- `FrameDeRostos.luminanciaMedia`: a média do plano Y que o Kotlin mede.
+- A `ProvaDeVida` só começa e só continua com a qualidade aprovada. A perda de qualidade gera o estado `DesafioPausado`, com o prazo congelado e um limite total de pausa (ADR 0003).
+
 ## 0.3.0
 
 - Fase 2 — Prova de vida: `ProvaDeVida`, uma máquina de estados (`sealed class EstadoProvaDeVida`) com 3 desafios em ordem aleatória e prazo por desafio.

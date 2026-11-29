@@ -27,7 +27,10 @@ final class Ponto {
 /// |--------|-----------|-------------------------------|
 /// | X (pitch) | olhar para cima ou para baixo | — |
 /// | Y (yaw) | virar a cabeça para os lados | desafio "vire a cabeça" |
-/// | Z (roll) | inclinar a cabeça para o ombro | filtro de qualidade |
+/// | Z (roll) | inclinar a cabeça para o ombro | — |
+///
+/// A Fase 3 usa os 3 ângulos no filtro de qualidade
+/// (`LimitesDeQualidade`).
 ///
 /// Atenção com o lado: na câmera frontal o preview é espelhado, mas os dados
 /// do ML Kit não são. O sinal do ângulo Y para "esquerda" e "direita" precisa
@@ -74,12 +77,20 @@ final class FrameDeRostos {
     required this.larguraImagem,
     required this.alturaImagem,
     required this.rostos,
+    this.luminanciaMedia,
   });
 
   /// Tamanho da imagem analisada, na orientação "em pé".
   final double larguraImagem;
   final double alturaImagem;
   final List<Rosto> rostos;
+
+  /// Média do plano Y do frame inteiro, de 0 (preto) a 255 (branco). O
+  /// Kotlin mede e o `AvaliadorDeQualidade` decide o que é "pouca luz".
+  ///
+  /// É `null` quando a fonte não mede a luz (os fakes dos testes antigos,
+  /// por exemplo). A fonte nativa sempre preenche o valor.
+  final double? luminanciaMedia;
 
   /// O maior rosto do frame: o mais perto da câmera, e o único com contorno.
   Rosto? get principal => rostos.isEmpty

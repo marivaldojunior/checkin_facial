@@ -27,11 +27,12 @@ class InicioPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('App 3 · Fase 2', style: tema.textTheme.titleMedium),
+          Text('App 3 · Fase 3', style: tema.textTheme.titleMedium),
           const SizedBox(height: 8),
           const Text(
-            'Prova de vida: 3 desafios em ordem aleatória, com prazo para '
-            'cada um. Próximo passo: Fase 3 (qualidade da captura).',
+            'Prova de vida com filtro de qualidade: a prova só anda com o '
+            'rosto perto, de frente e com luz suficiente. Próximo passo: '
+            'Fase 4 (reconhecimento do rosto).',
           ),
           const SizedBox(height: 16),
           Card(
