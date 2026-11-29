@@ -1,6 +1,8 @@
-/// Plugin Android do App 3: recursos nativos em Kotlin, com a ponte
-/// gerada pelo Pigeon.
+/// Plugin Android do App 3: CameraX (câmera frontal) + Face Detection do ML
+/// Kit, com a ponte gerada pelo Pigeon.
 library;
 
-export 'src/plataforma_api.g.dart' show StatusPermissaoMsg;
+export 'src/camera_preview_nativa.dart';
+export 'src/plataforma_api.g.dart'
+    show FrameDeRostosMsg, PontoMsg, RetanguloMsg, RostoMsg, StatusPermissaoMsg;
 export 'src/plataforma_nativa.dart';

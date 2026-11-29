@@ -2,9 +2,9 @@
 
 App 3 do plano de estudos de Flutter com visão computacional e IA. O app pede ações aleatórias (piscar, sorrir, virar a cabeça) para confirmar uma pessoa real, e depois compara o rosto com o rosto cadastrado. Neste app, a IA roda no lado Dart.
 
-**Fase atual:** Fase 0 — estrutura do monorepo, flavors, CI e a ponte mínima com o Kotlin (consulta da permissão de câmera).
+**Fase atual:** Fase 1 — Detecção: câmera frontal, contorno do rosto, ângulos de Euler e probabilidades de sorriso e olhos abertos na tela.
 
-**Próximo passo:** Fase 1 — Detecção: contorno do rosto, ângulos e probabilidades de sorriso e olhos abertos na tela.
+**Próximo passo:** Fase 2 — Prova de vida: máquina de estados com 3 desafios aleatórios e timeout por desafio.
 
 Módulos do `scanner-vc-ia-rfid` estudados neste app: `vision-faces`.
 
@@ -72,7 +72,7 @@ O release ainda assina com a chave de debug. Configure uma chave de release ante
 ## Roadmap
 
 - [x] **Fase 0 — Estrutura:** monorepo, flavors, CI e ponte mínima com o Kotlin.
-- [ ] **Fase 1 — Detecção:** contorno do rosto, ângulos e probabilidades de sorriso e olhos abertos na tela.
+- [x] **Fase 1 — Detecção:** contorno do rosto, ângulos e probabilidades de sorriso e olhos abertos na tela.
 - [ ] **Fase 2 — Prova de vida:** máquina de estados com 3 desafios aleatórios e timeout por desafio.
 - [ ] **Fase 3 — Qualidade:** recusa de captura com rosto pequeno, inclinado ou com pouca luz.
 - [ ] **Fase 4 — Reconhecimento:** cadastro do rosto, geração do embedding e comparação 1:1.

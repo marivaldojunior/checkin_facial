@@ -71,8 +71,16 @@ kotlin {
     }
 }
 
+// Versões alinhadas com o projeto scanner-vc-ia-rfid (gradle/libs.versions.toml).
+val cameraxVersion = "1.6.1"
+
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.camera:camera-core:$cameraxVersion")
+    implementation("androidx.camera:camera-camera2:$cameraxVersion")
+    implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
+    implementation("androidx.camera:camera-view:$cameraxVersion")
+    implementation("com.google.mlkit:face-detection:16.1.7")
 
     testImplementation("org.jetbrains.kotlin:kotlin-test")
 }

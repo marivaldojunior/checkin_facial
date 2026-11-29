@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:checkin_facial_core/checkin_facial_core.dart';
 
 import '../../providers.dart';
+import '../deteccao/deteccao_page.dart';
 
-/// Tela inicial da Fase 0: mostra o próximo passo e prova que a ponte com o
-/// Kotlin funciona (consulta e pedido da permissão de câmera).
+/// Tela inicial: pede a permissão de câmera e abre a detecção de rosto.
 class InicioPage extends ConsumerWidget {
   const InicioPage({super.key});
 
@@ -19,10 +19,11 @@ class InicioPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('App 3 · Fase 0', style: tema.textTheme.titleMedium),
+          Text('App 3 · Fase 1', style: tema.textTheme.titleMedium),
           const SizedBox(height: 8),
           const Text(
-            'Fase 1 — Detecção: contorno do rosto, ângulos e probabilidades de sorriso e olhos abertos na tela.',
+            'Detecção: contorno do rosto, ângulos e probabilidades na tela. '
+            'Próximo passo: Fase 2 (prova de vida com desafios aleatórios).',
           ),
           const SizedBox(height: 16),
           Card(
@@ -46,6 +47,20 @@ class InicioPage extends ConsumerWidget {
                     )
                   : null,
             ),
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            // A câmera só abre com a permissão concedida: sem permissão, o
+            // CameraX falha ao vincular e o preview fica preto.
+            onPressed: permissao.value == PermissaoCamera.concedida
+                ? () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const DeteccaoPage(),
+                    ),
+                  )
+                : null,
+            icon: const Icon(Icons.face_retouching_natural),
+            label: const Text('Abrir detecção de rosto'),
           ),
         ],
       ),
