@@ -2,9 +2,11 @@
 
 App 3 do plano de estudos de Flutter com visão computacional e IA. O app pede ações aleatórias (piscar, sorrir, virar a cabeça) para confirmar uma pessoa real, e depois compara o rosto com o rosto cadastrado. Neste app, a IA roda no lado Dart.
 
-**Fase atual:** Fase 3 — Qualidade: a prova de vida só começa e só continua quando o rosto está grande, de frente, inteiro na imagem e com luz suficiente. A perda de qualidade pausa o desafio, com o prazo congelado e um limite total de pausa (ADR 0003). No flavor dev, um painel mostra a luz, os ângulos, os motivos de recusa e os números da câmera. As caixas e os contornos do rosto ficam alinhados em todas as rotações, com a base de câmera do App 2 (ADR 0004).
+**Fase atual:** Fase 4 — Reconhecimento: depois da qualidade e da prova de vida, o Kotlin recorta e alinha o rosto pelos olhos, e o Dart gera o embedding com o `tflite_flutter` num isolate. O cadastro guarda só a média normalizada de 3 amostras, cifrada no Keystore, com termo de consentimento (LGPD). O check-in compara por similaridade de cosseno (ADR 0005). As caixas e os contornos ficam alinhados em todas as rotações (ADR 0004).
 
-**Próximo passo:** Fase 4 — Reconhecimento: cadastro do rosto, geração do embedding e comparação 1:1.
+**Próximo passo:** Fase 5 — Histórico: registro dos check-ins com data, hora e resultado.
+
+**Modelo:** o repositório não traz o arquivo do modelo. Siga o [README da pasta de modelos](app/assets/modelos/README.md) e copie um MobileFaceNet TFLite para `app/assets/modelos/mobilefacenet.tflite`. Sem o arquivo, o app mostra "Modelo ausente". Depois, calibre o limiar com o procedimento do ADR 0005.
 
 **Conferir no aparelho:** o sinal do ângulo Y para "esquerda" (`LimiaresProvaDeVida.sinalYParaEsquerda`) e se o `idDeRastreio` vem preenchido com o contorno ligado. Veja o [ADR 0002](docs/adr/0002-maquina-de-estados-prova-de-vida.md).
 
@@ -86,7 +88,7 @@ O app usa a mesma base de câmera da Fase 2 do [tradutor_visual](https://github.
 - [x] **Fase 1 — Detecção:** contorno do rosto, ângulos e probabilidades de sorriso e olhos abertos na tela.
 - [x] **Fase 2 — Prova de vida:** máquina de estados com 3 desafios aleatórios e timeout por desafio.
 - [x] **Fase 3 — Qualidade:** recusa de captura com rosto pequeno, inclinado ou com pouca luz.
-- [ ] **Fase 4 — Reconhecimento:** cadastro do rosto, geração do embedding e comparação 1:1.
+- [x] **Fase 4 — Reconhecimento:** cadastro do rosto, geração do embedding e comparação 1:1.
 - [ ] **Fase 5 — Histórico:** registro dos check-ins com data, hora e resultado.
 
 ## Cuidados

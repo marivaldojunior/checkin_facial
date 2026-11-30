@@ -48,7 +48,7 @@ class ProvaDeVidaPage extends ConsumerWidget {
           color: tema.colorScheme.surface.withValues(alpha: 0.9),
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: _Painel(
+            child: PainelDaProvaDeVida(
               estado: estado,
               reiniciar: ref.read(provaDeVidaProvider.notifier).reiniciar,
             ),
@@ -59,8 +59,14 @@ class ProvaDeVidaPage extends ConsumerWidget {
   }
 }
 
-class _Painel extends StatelessWidget {
-  const _Painel({required this.estado, required this.reiniciar});
+/// O conteúdo do rodapé para cada estado da prova. É público porque o
+/// cadastro e o check-in (Fase 4) mostram a mesma prova antes da captura.
+class PainelDaProvaDeVida extends StatelessWidget {
+  const PainelDaProvaDeVida({
+    super.key,
+    required this.estado,
+    required this.reiniciar,
+  });
 
   final EstadoProvaDeVida estado;
   final VoidCallback reiniciar;
@@ -141,7 +147,7 @@ class _Painel extends StatelessWidget {
             Text('Limite de pausa: ${_segundos(pausaRestante)} s'),
           ],
         ),
-      Aprovado() => _Resultado(
+      Aprovado() => CartaoDeResultado(
         icone: Icons.check_circle,
         cor: tema.colorScheme.primary,
         titulo: 'Prova de vida aprovada',
@@ -149,7 +155,7 @@ class _Painel extends StatelessWidget {
         acao: 'Fazer de novo',
         reiniciar: reiniciar,
       ),
-      Reprovado(:final motivo) => _Resultado(
+      Reprovado(:final motivo) => CartaoDeResultado(
         icone: Icons.cancel,
         cor: tema.colorScheme.error,
         titulo: 'Prova de vida reprovada',
@@ -161,14 +167,17 @@ class _Painel extends StatelessWidget {
   }
 }
 
-class _Resultado extends StatelessWidget {
-  const _Resultado({
+/// Resultado final de uma tela com câmera: ícone, título, detalhe e um botão.
+class CartaoDeResultado extends StatelessWidget {
+  const CartaoDeResultado({
+    super.key,
     required this.icone,
     required this.cor,
     required this.titulo,
     required this.detalhe,
     required this.acao,
     required this.reiniciar,
+    this.depuracao,
   });
 
   final IconData icone;
@@ -177,6 +186,10 @@ class _Resultado extends StatelessWidget {
   final String detalhe;
   final String acao;
   final VoidCallback reiniciar;
+
+  /// Uma linha extra só para o modo de depuração (por exemplo, a
+  /// similaridade do check-in no flavor `dev`).
+  final String? depuracao;
 
   @override
   Widget build(BuildContext context) {
@@ -188,6 +201,10 @@ class _Resultado extends StatelessWidget {
         Text(titulo, style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 4),
         Text(detalhe, textAlign: TextAlign.center),
+        if (depuracao case final linha?) ...[
+          const SizedBox(height: 4),
+          Text(linha, style: Theme.of(context).textTheme.bodySmall),
+        ],
         const SizedBox(height: 12),
         FilledButton(onPressed: reiniciar, child: Text(acao)),
       ],

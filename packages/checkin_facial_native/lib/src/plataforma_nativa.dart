@@ -1,8 +1,10 @@
 import 'plataforma_api.g.dart' as pigeon;
 import 'plataforma_api.g.dart'
     show
+        CapturaDeRostoMsg,
         FrameDeRostosMsg,
         ModoDeEscalaMsg,
+        PedidoDeRecorteMsg,
         PlataformaHostApi,
         StatusPermissaoMsg;
 
@@ -37,4 +39,9 @@ class PlataformaNativa {
 
   Future<void> usarModoDeEscala(ModoDeEscalaMsg modo) =>
       _api.usarModoDeEscala(modo);
+
+  /// Recorta e alinha o rosto do próximo frame analisado (Fase 4). Lança um
+  /// `PlatformException` com a análise pausada ou com outro pedido no meio.
+  Future<CapturaDeRostoMsg> capturarRosto(PedidoDeRecorteMsg pedido) =>
+      _api.capturarRosto(pedido);
 }

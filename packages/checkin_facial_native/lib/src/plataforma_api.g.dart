@@ -414,6 +414,129 @@ class FrameDeRostosMsg {
   }
 }
 
+/// Pedido de recorte do rosto (Fase 4). O Dart conhece o modelo: por isso
+/// o tamanho da entrada e o gabarito dos olhos vêm daqui, e não do Kotlin.
+class PedidoDeRecorteMsg {
+  PedidoDeRecorteMsg({
+    required this.tamanho,
+    required this.xOlhoDireitoDaPessoa,
+    required this.xOlhoEsquerdoDaPessoa,
+    required this.yDosOlhos,
+  });
+
+  /// Lado do recorte quadrado, em pixels (112 no MobileFaceNet).
+  int tamanho;
+
+  /// Posição dos olhos no recorte, como fração do lado. "Direito" e
+  /// "esquerdo" são os olhos da pessoa, como no ML Kit.
+  double xOlhoDireitoDaPessoa;
+
+  double xOlhoEsquerdoDaPessoa;
+
+  double yDosOlhos;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      tamanho,
+      xOlhoDireitoDaPessoa,
+      xOlhoEsquerdoDaPessoa,
+      yDosOlhos,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static PedidoDeRecorteMsg decode(Object result) {
+    result as List<Object?>;
+    return PedidoDeRecorteMsg(
+      tamanho: result[0]! as int,
+      xOlhoDireitoDaPessoa: result[1]! as double,
+      xOlhoEsquerdoDaPessoa: result[2]! as double,
+      yDosOlhos: result[3]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PedidoDeRecorteMsg || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(tamanho, other.tamanho) &&
+        _deepEquals(xOlhoDireitoDaPessoa, other.xOlhoDireitoDaPessoa) &&
+        _deepEquals(xOlhoEsquerdoDaPessoa, other.xOlhoEsquerdoDaPessoa) &&
+        _deepEquals(yDosOlhos, other.yDosOlhos);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'PedidoDeRecorteMsg(tamanho: $tamanho, xOlhoDireitoDaPessoa: $xOlhoDireitoDaPessoa, xOlhoEsquerdoDaPessoa: $xOlhoEsquerdoDaPessoa, yDosOlhos: $yDosOlhos)';
+  }
+}
+
+/// Resultado da captura: o frame (os fatos crus da detecção, para o Dart
+/// conferir a qualidade e o ID) e o rosto principal recortado.
+class CapturaDeRostoMsg {
+  CapturaDeRostoMsg({required this.frame, this.rgb, required this.tamanho});
+
+  FrameDeRostosMsg frame;
+
+  /// Bytes RGB crus, linha a linha, `tamanho * tamanho * 3`. É nulo quando
+  /// o frame não tem rosto ou o ML Kit não achou o contorno dos 2 olhos.
+  Uint8List? rgb;
+
+  int tamanho;
+
+  List<Object?> _toList() {
+    return <Object?>[frame, rgb, tamanho];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static CapturaDeRostoMsg decode(Object result) {
+    result as List<Object?>;
+    return CapturaDeRostoMsg(
+      frame: result[0]! as FrameDeRostosMsg,
+      rgb: result[1] as Uint8List?,
+      tamanho: result[2]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! CapturaDeRostoMsg || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(frame, other.frame) &&
+        _deepEquals(rgb, other.rgb) &&
+        _deepEquals(tamanho, other.tamanho);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'CapturaDeRostoMsg(frame: $frame, rgb: $rgb, tamanho: $tamanho)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -439,6 +562,12 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is FrameDeRostosMsg) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
+    } else if (value is PedidoDeRecorteMsg) {
+      buffer.putUint8(135);
+      writeValue(buffer, value.encode());
+    } else if (value is CapturaDeRostoMsg) {
+      buffer.putUint8(136);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -461,6 +590,10 @@ class _PigeonCodec extends StandardMessageCodec {
         return RostoMsg.decode(readValue(buffer)!);
       case 134:
         return FrameDeRostosMsg.decode(readValue(buffer)!);
+      case 135:
+        return PedidoDeRecorteMsg.decode(readValue(buffer)!);
+      case 136:
+        return CapturaDeRostoMsg.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -605,6 +738,30 @@ class PlataformaHostApi {
       pigeonVar_channelName,
       isNullValid: true,
     );
+  }
+
+  /// Recorta e alinha o rosto principal do **próximo** frame analisado
+  /// (Fase 4). Responde uma vez só. Falha com um `PlatformException` se a
+  /// análise for pausada ou se outro pedido chegar antes da resposta.
+  Future<CapturaDeRostoMsg> capturarRosto(PedidoDeRecorteMsg pedido) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.checkin_facial_native.PlataformaHostApi.capturarRosto$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[pedido],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as CapturaDeRostoMsg;
   }
 }
 

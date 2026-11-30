@@ -1,3 +1,12 @@
+## 0.6.0
+
+- Fase 4 — Reconhecimento (ADR 0005): `Embedding` com normalização L2 e `similaridadeCosseno` (movida para `reconhecimento/embedding.dart`).
+- `GeradorDeEmbedding` (interface), `GeradorDeEmbeddingFake` determinístico, `prepararEntrada` e `NormalizacaoDePixels`, e a disponibilidade do modelo `sealed` (`ModeloPronto`, `ModeloAusente`, `ModeloInvalido`).
+- `CapturadorDeRosto`, `PedidoDeRecorte` com o `GabaritoDosOlhos.arcFace`, `RostoRecortado` e `CapturaDoRosto`.
+- `Cadastro` com a média normalizada das amostras, a consistência, a data do consentimento e o JSON versionado. `RepositorioDeCadastro` com fake.
+- `ComparadorDeRostos` com o limiar 0,5 e o resultado `sealed` (`MesmaPessoa`, `OutraPessoa`, `ComparacaoIndisponivel`).
+- `FluxoBiometrico`: qualidade → prova de vida → posicionar → capturar → cadastrar (3 amostras) ou comparar (1 amostra).
+
 ## 0.5.0
 
 - Base de câmera nova, copiada da Fase 2 do App 2 (ADR 0004): o `ConversorDeCoordenadas` cobre as rotações 0/90/180/270, o espelho da câmera frontal e os modos FILL_CENTER e FIT_CENTER, e converte as caixas e os contornos. O `FrameDeRostos` carrega o tamanho bruto, a rotação, a lente e a resolução do Preview de cada frame. Novos tipos: `Retangulo`, `RotacaoDaImagem`, `ModoDeEscala`, `LenteDaCamera` e `ControleDaCamera`. O `Ponto` foi para `coordenadas/geometria.dart`.

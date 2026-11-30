@@ -43,3 +43,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Modelo de reconhecimento (Fase 4, ADR 0005). O arquivo tem alguns MB e
+# uma licença própria, que pode proibir a redistribuição. Cada pessoa obtém
+# o modelo (veja assets/modelos/README.md). O build passa sem ele.
+/assets/modelos/*.tflite

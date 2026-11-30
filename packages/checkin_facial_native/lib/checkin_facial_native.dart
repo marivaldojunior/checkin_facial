@@ -5,8 +5,10 @@ library;
 export 'src/camera_preview_nativa.dart';
 export 'src/plataforma_api.g.dart'
     show
+        CapturaDeRostoMsg,
         FrameDeRostosMsg,
         ModoDeEscalaMsg,
+        PedidoDeRecorteMsg,
         PontoMsg,
         RetanguloMsg,
         RostoMsg,

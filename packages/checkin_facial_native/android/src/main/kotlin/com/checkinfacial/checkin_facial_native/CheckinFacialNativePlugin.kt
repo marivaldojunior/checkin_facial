@@ -10,7 +10,8 @@ import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 /**
  * Ponto de entrada do plugin. Liga as 3 partes da ponte:
  *
- * - [PlataformaHostApi] (Pigeon): métodos que o Dart chama.
+ * - [PlataformaHostApi] (Pigeon): métodos que o Dart chama, entre eles a
+ *   captura do rosto recortado (Fase 4).
  * - [FramesStreamHandler] (Pigeon, EventChannel): resultado da detecção de cada frame.
  * - [CameraPreviewFactory] (PlatformView): o preview da câmera.
  */
@@ -85,6 +86,11 @@ class CheckinFacialNativePlugin : FlutterPlugin, ActivityAware, PlataformaHostAp
             ModoDeEscalaMsg.AJUSTAR_CENTRO -> PreviewView.ScaleType.FIT_CENTER
         }
     }
+
+    override fun capturarRosto(
+        pedido: PedidoDeRecorteMsg,
+        callback: (Result<CapturaDeRostoMsg>) -> Unit,
+    ) = analisador.capturar(pedido, callback)
 }
 
 /** Guarda o sink do EventChannel enquanto o Dart escuta os frames. */

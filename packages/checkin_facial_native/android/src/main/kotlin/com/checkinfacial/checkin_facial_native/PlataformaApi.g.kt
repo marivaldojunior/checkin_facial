@@ -478,6 +478,119 @@ data class FrameDeRostosMsg (
     return "FrameDeRostosMsg(larguraBruta=$larguraBruta, alturaBruta=$alturaBruta, rotacaoGraus=$rotacaoGraus, lenteFrontal=$lenteFrontal, larguraPreview=$larguraPreview, alturaPreview=$alturaPreview, rostos=$rostos, timestampMs=$timestampMs, luminanciaMedia=$luminanciaMedia)"
   }
 }
+
+/**
+ * Pedido de recorte do rosto (Fase 4). O Dart conhece o modelo: por isso
+ * o tamanho da entrada e o gabarito dos olhos vêm daqui, e não do Kotlin.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class PedidoDeRecorteMsg (
+  /** Lado do recorte quadrado, em pixels (112 no MobileFaceNet). */
+  val tamanho: Long,
+  /**
+   * Posição dos olhos no recorte, como fração do lado. "Direito" e
+   * "esquerdo" são os olhos da pessoa, como no ML Kit.
+   */
+  val xOlhoDireitoDaPessoa: Double,
+  val xOlhoEsquerdoDaPessoa: Double,
+  val yDosOlhos: Double
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PedidoDeRecorteMsg {
+      val tamanho = pigeonVar_list[0] as Long
+      val xOlhoDireitoDaPessoa = pigeonVar_list[1] as Double
+      val xOlhoEsquerdoDaPessoa = pigeonVar_list[2] as Double
+      val yDosOlhos = pigeonVar_list[3] as Double
+      return PedidoDeRecorteMsg(tamanho, xOlhoDireitoDaPessoa, xOlhoEsquerdoDaPessoa, yDosOlhos)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      tamanho,
+      xOlhoDireitoDaPessoa,
+      xOlhoEsquerdoDaPessoa,
+      yDosOlhos,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PedidoDeRecorteMsg
+    return PlataformaApiPigeonUtils.deepEquals(this.tamanho, other.tamanho) && PlataformaApiPigeonUtils.deepEquals(this.xOlhoDireitoDaPessoa, other.xOlhoDireitoDaPessoa) && PlataformaApiPigeonUtils.deepEquals(this.xOlhoEsquerdoDaPessoa, other.xOlhoEsquerdoDaPessoa) && PlataformaApiPigeonUtils.deepEquals(this.yDosOlhos, other.yDosOlhos)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.tamanho)
+    result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.xOlhoDireitoDaPessoa)
+    result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.xOlhoEsquerdoDaPessoa)
+    result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.yDosOlhos)
+    return result
+  }
+  override fun toString(): String {
+    return "PedidoDeRecorteMsg(tamanho=$tamanho, xOlhoDireitoDaPessoa=$xOlhoDireitoDaPessoa, xOlhoEsquerdoDaPessoa=$xOlhoEsquerdoDaPessoa, yDosOlhos=$yDosOlhos)"
+  }
+}
+
+/**
+ * Resultado da captura: o frame (os fatos crus da detecção, para o Dart
+ * conferir a qualidade e o ID) e o rosto principal recortado.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class CapturaDeRostoMsg (
+  val frame: FrameDeRostosMsg,
+  /**
+   * Bytes RGB crus, linha a linha, `tamanho * tamanho * 3`. É nulo quando
+   * o frame não tem rosto ou o ML Kit não achou o contorno dos 2 olhos.
+   */
+  val rgb: ByteArray? = null,
+  val tamanho: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): CapturaDeRostoMsg {
+      val frame = pigeonVar_list[0] as FrameDeRostosMsg
+      val rgb = pigeonVar_list[1] as ByteArray?
+      val tamanho = pigeonVar_list[2] as Long
+      return CapturaDeRostoMsg(frame, rgb, tamanho)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      frame,
+      rgb,
+      tamanho,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as CapturaDeRostoMsg
+    return PlataformaApiPigeonUtils.deepEquals(this.frame, other.frame) && PlataformaApiPigeonUtils.deepEquals(this.rgb, other.rgb) && PlataformaApiPigeonUtils.deepEquals(this.tamanho, other.tamanho)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.frame)
+    result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.rgb)
+    result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.tamanho)
+    return result
+  }
+  override fun toString(): String {
+    return "CapturaDeRostoMsg(frame=$frame, rgb=${rgb?.contentToString()}, tamanho=$tamanho)"
+  }
+}
 private open class PlataformaApiPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -511,6 +624,16 @@ private open class PlataformaApiPigeonCodec : StandardMessageCodec() {
           FrameDeRostosMsg.fromList(it)
         }
       }
+      135.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          PedidoDeRecorteMsg.fromList(it)
+        }
+      }
+      136.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          CapturaDeRostoMsg.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -540,6 +663,14 @@ private open class PlataformaApiPigeonCodec : StandardMessageCodec() {
         stream.write(134)
         writeValue(stream, value.toList())
       }
+      is PedidoDeRecorteMsg -> {
+        stream.write(135)
+        writeValue(stream, value.toList())
+      }
+      is CapturaDeRostoMsg -> {
+        stream.write(136)
+        writeValue(stream, value.toList())
+      }
       else -> super.writeValue(stream, value)
     }
   }
@@ -566,6 +697,12 @@ interface PlataformaHostApi {
   fun usarLenteFrontal(frontal: Boolean)
   /** Muda o `scaleType` do preview atual e dos próximos. */
   fun usarModoDeEscala(modo: ModoDeEscalaMsg)
+  /**
+   * Recorta e alinha o rosto principal do **próximo** frame analisado
+   * (Fase 4). Responde uma vez só. Falha com um `PlatformException` se a
+   * análise for pausada ou se outro pedido chegar antes da resposta.
+   */
+  fun capturarRosto(pedido: PedidoDeRecorteMsg, callback: (Result<CapturaDeRostoMsg>) -> Unit)
 
   companion object {
     /** The codec used by PlataformaHostApi. */
@@ -672,6 +809,26 @@ interface PlataformaHostApi {
               PlataformaApiPigeonUtils.wrapError(exception)
             }
             reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.checkin_facial_native.PlataformaHostApi.capturarRosto$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val pedidoArg = args[0] as PedidoDeRecorteMsg
+            api.capturarRosto(pedidoArg) { result: Result<CapturaDeRostoMsg> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(PlataformaApiPigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(PlataformaApiPigeonUtils.wrapResult(data))
+              }
+            }
           }
         } else {
           channel.setMessageHandler(null)

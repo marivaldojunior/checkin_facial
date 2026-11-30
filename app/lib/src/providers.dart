@@ -1,13 +1,17 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:checkin_facial_core/checkin_facial_core.dart';
 
 import 'ambiente.dart';
+import 'infra/capturador_de_rosto_nativo.dart';
 import 'infra/controle_da_camera_nativo.dart';
 import 'infra/fonte_de_rostos_nativa.dart';
 import 'infra/fonte_permissao_camera_nativa.dart';
+import 'infra/gerador_de_embedding_tflite.dart';
+import 'infra/repositorio_de_cadastro_seguro.dart';
 
 /// Ambiente do build (flavor). Nos testes, troque com `overrideWithValue`.
 final ambienteProvider = Provider<Ambiente>((ref) => Ambiente.atual);
@@ -103,3 +107,63 @@ class ProvaDeVidaController extends Notifier<EstadoProvaDeVida> {
   /// `build` de novo e o `onDispose` cancela a inscrição e o timer antigos.
   void reiniciar() => ref.invalidateSelf();
 }
+
+// ---------------------------------------------------------------------------
+// Fase 4: reconhecimento.
+// ---------------------------------------------------------------------------
+
+/// Pede o recorte do rosto ao nativo. Nos testes, use o
+/// `CapturadorDeRostoFake`.
+final capturadorDeRostoProvider = Provider<CapturadorDeRosto>(
+  (ref) => CapturadorDeRostoNativo(),
+);
+
+/// Onde o cadastro fica (cifrado). Nos testes, use o
+/// `RepositorioDeCadastroFake`.
+final repositorioDeCadastroProvider = Provider<RepositorioDeCadastro>(
+  (ref) => RepositorioDeCadastroSeguro(),
+);
+
+/// O cadastro atual, ou `null`. Invalide depois de cadastrar ou excluir.
+final cadastroProvider = FutureProvider<Cadastro?>(
+  (ref) => ref.watch(repositorioDeCadastroProvider).ler(),
+);
+
+/// Limiar da comparação. Para calibrar, troque aqui (veja o ADR 0005).
+final limiarProvider = Provider<double>(
+  (ref) => ComparadorDeRostos.limiarPadrao,
+);
+
+/// `true` se o arquivo do modelo está no pacote do app.
+///
+/// A tela inicial usa esta consulta leve (a lista de assets), e não o
+/// [modeloProvider]: abrir o modelo cria o isolate e ocupa memória, e a tela
+/// inicial fica aberta o tempo todo.
+final modeloPresenteProvider = FutureProvider<bool>((ref) async {
+  final manifesto = await AssetManifest.loadFromAssetBundle(rootBundle);
+  return manifesto.listAssets().contains(
+    GeradorDeEmbeddingTflite.caminhoPadrao,
+  );
+});
+
+/// O modelo aberto, com o isolate. Nos testes, troque por um
+/// `ModeloPronto(GeradorDeEmbeddingFake())`.
+///
+/// É `autoDispose`: ao sair da tela do cadastro ou do check-in, o isolate
+/// fecha e a memória do modelo volta.
+final modeloProvider = FutureProvider.autoDispose<DisponibilidadeDoModelo>((
+  ref,
+) async {
+  final disponibilidade = await GeradorDeEmbeddingTflite.carregar();
+  if (disponibilidade case ModeloPronto(:final gerador)) {
+    // Armadilha do `autoDispose` com `async`: a pessoa pode sair da tela
+    // antes de o modelo abrir. Aí o provider já foi descartado, o
+    // `onDispose` não roda mais, e o isolate ficaria aberto para sempre.
+    if (!ref.mounted) {
+      await gerador.fechar();
+    } else {
+      ref.onDispose(gerador.fechar);
+    }
+  }
+  return disponibilidade;
+});

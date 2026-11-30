@@ -16,6 +16,8 @@ dependencies:
   checkin_facial_native:
     path: ../packages/checkin_facial_native
   material_ui: ^1.11.1
+  tflite_flutter: ^0.12.1
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:
@@ -26,3 +28,9 @@ flutter:
   uses-material-design: true
   # Flavor usado quando "flutter run" e "flutter build" não recebem --flavor.
   default-flavor: dev
+  # A pasta inteira, e não o arquivo do modelo: com o arquivo listado, o
+  # build falha quando ele não existe. Com a pasta, o build passa sem o
+  # modelo, e o app mostra "modelo ausente" (Fase 4, ADR 0005). O README da
+  # pasta entra no pacote também (poucos KB).
+  assets:
+    - assets/modelos/

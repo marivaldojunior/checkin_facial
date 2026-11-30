@@ -112,6 +112,39 @@ class FrameDeRostosMsg {
   double luminanciaMedia;
 }
 
+/// Pedido de recorte do rosto (Fase 4). O Dart conhece o modelo: por isso
+/// o tamanho da entrada e o gabarito dos olhos vêm daqui, e não do Kotlin.
+class PedidoDeRecorteMsg {
+  PedidoDeRecorteMsg({
+    required this.tamanho,
+    required this.xOlhoDireitoDaPessoa,
+    required this.xOlhoEsquerdoDaPessoa,
+    required this.yDosOlhos,
+  });
+
+  /// Lado do recorte quadrado, em pixels (112 no MobileFaceNet).
+  int tamanho;
+
+  /// Posição dos olhos no recorte, como fração do lado. "Direito" e
+  /// "esquerdo" são os olhos da pessoa, como no ML Kit.
+  double xOlhoDireitoDaPessoa;
+  double xOlhoEsquerdoDaPessoa;
+  double yDosOlhos;
+}
+
+/// Resultado da captura: o frame (os fatos crus da detecção, para o Dart
+/// conferir a qualidade e o ID) e o rosto principal recortado.
+class CapturaDeRostoMsg {
+  CapturaDeRostoMsg({required this.frame, required this.tamanho, this.rgb});
+
+  FrameDeRostosMsg frame;
+
+  /// Bytes RGB crus, linha a linha, `tamanho * tamanho * 3`. É nulo quando
+  /// o frame não tem rosto ou o ML Kit não achou o contorno dos 2 olhos.
+  Uint8List? rgb;
+  int tamanho;
+}
+
 /// Métodos que o Dart chama no Kotlin. Cada fase adiciona métodos aqui.
 @HostApi()
 abstract class PlataformaHostApi {
@@ -131,6 +164,12 @@ abstract class PlataformaHostApi {
 
   /// Muda o `scaleType` do preview atual e dos próximos.
   void usarModoDeEscala(ModoDeEscalaMsg modo);
+
+  /// Recorta e alinha o rosto principal do **próximo** frame analisado
+  /// (Fase 4). Responde uma vez só. Falha com um `PlatformException` se a
+  /// análise for pausada ou se outro pedido chegar antes da resposta.
+  @async
+  CapturaDeRostoMsg capturarRosto(PedidoDeRecorteMsg pedido);
 }
 
 /// Resultado da detecção de cada frame analisado, do Kotlin para o Dart.
