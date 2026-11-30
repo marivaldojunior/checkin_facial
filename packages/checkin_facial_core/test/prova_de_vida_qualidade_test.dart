@@ -25,8 +25,8 @@ Rosto rosto({
 );
 
 FrameDeRostos frame(List<Rosto> rostos, {double luz = 120}) => FrameDeRostos(
-  larguraImagem: 480,
-  alturaImagem: 640,
+  larguraBruta: 480,
+  alturaBruta: 640,
   rostos: rostos,
   luminanciaMedia: luz,
 );

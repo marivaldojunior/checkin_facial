@@ -100,7 +100,11 @@ int _deepHash(Object? value) {
 /// Estado da permissão de câmera.
 enum StatusPermissaoMsg { concedida, negada, negadaPermanentemente }
 
-/// Retângulo em pixels da imagem analisada, já na orientação "em pé".
+/// `scaleType` do `PreviewView`: `FILL_CENTER` ou `FIT_CENTER`.
+enum ModoDeEscalaMsg { preencherCentro, ajustarCentro }
+
+/// Retângulo em pixels da imagem analisada, já na orientação "em pé"
+/// (o ML Kit devolve as caixas depois de aplicar a rotação do frame).
 class RetanguloMsg {
   RetanguloMsg({
     required this.esquerda,
@@ -160,6 +164,7 @@ class RetanguloMsg {
   }
 }
 
+/// Ponto do contorno, no mesmo referencial em pé das caixas.
 class PontoMsg {
   PontoMsg({required this.x, required this.y});
 
@@ -305,19 +310,38 @@ class RostoMsg {
   }
 }
 
-/// Resultado da detecção de um frame, com o tamanho da imagem "em pé".
+/// Resultado da detecção de um frame, com os fatos crus da câmera. O Dart
+/// faz toda a conta de coordenadas e o tamanho em pé com estes dados.
 class FrameDeRostosMsg {
   FrameDeRostosMsg({
-    required this.larguraImagem,
-    required this.alturaImagem,
+    required this.larguraBruta,
+    required this.alturaBruta,
+    required this.rotacaoGraus,
+    required this.lenteFrontal,
+    this.larguraPreview,
+    this.alturaPreview,
     required this.rostos,
     required this.timestampMs,
     required this.luminanciaMedia,
   });
 
-  int larguraImagem;
+  /// Tamanho do buffer como o sensor entrega (`ImageProxy.width/height`),
+  /// sem rotação.
+  int larguraBruta;
 
-  int alturaImagem;
+  int alturaBruta;
+
+  /// `ImageInfo.rotationDegrees`: 0, 90, 180 ou 270, no sentido horário.
+  int rotacaoGraus;
+
+  /// A lente do vínculo que capturou este frame.
+  bool lenteFrontal;
+
+  /// Resolução do stream do Preview, no referencial do sensor. É nula até o
+  /// CameraX terminar o vínculo.
+  int? larguraPreview;
+
+  int? alturaPreview;
 
   List<RostoMsg> rostos;
 
@@ -329,8 +353,12 @@ class FrameDeRostosMsg {
 
   List<Object?> _toList() {
     return <Object?>[
-      larguraImagem,
-      alturaImagem,
+      larguraBruta,
+      alturaBruta,
+      rotacaoGraus,
+      lenteFrontal,
+      larguraPreview,
+      alturaPreview,
       rostos,
       timestampMs,
       luminanciaMedia,
@@ -344,11 +372,15 @@ class FrameDeRostosMsg {
   static FrameDeRostosMsg decode(Object result) {
     result as List<Object?>;
     return FrameDeRostosMsg(
-      larguraImagem: result[0]! as int,
-      alturaImagem: result[1]! as int,
-      rostos: (result[2]! as List<Object?>).cast<RostoMsg>(),
-      timestampMs: result[3]! as int,
-      luminanciaMedia: result[4]! as double,
+      larguraBruta: result[0]! as int,
+      alturaBruta: result[1]! as int,
+      rotacaoGraus: result[2]! as int,
+      lenteFrontal: result[3]! as bool,
+      larguraPreview: result[4] as int?,
+      alturaPreview: result[5] as int?,
+      rostos: (result[6]! as List<Object?>).cast<RostoMsg>(),
+      timestampMs: result[7]! as int,
+      luminanciaMedia: result[8]! as double,
     );
   }
 
@@ -361,8 +393,12 @@ class FrameDeRostosMsg {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(larguraImagem, other.larguraImagem) &&
-        _deepEquals(alturaImagem, other.alturaImagem) &&
+    return _deepEquals(larguraBruta, other.larguraBruta) &&
+        _deepEquals(alturaBruta, other.alturaBruta) &&
+        _deepEquals(rotacaoGraus, other.rotacaoGraus) &&
+        _deepEquals(lenteFrontal, other.lenteFrontal) &&
+        _deepEquals(larguraPreview, other.larguraPreview) &&
+        _deepEquals(alturaPreview, other.alturaPreview) &&
         _deepEquals(rostos, other.rostos) &&
         _deepEquals(timestampMs, other.timestampMs) &&
         _deepEquals(luminanciaMedia, other.luminanciaMedia);
@@ -374,7 +410,7 @@ class FrameDeRostosMsg {
 
   @override
   String toString() {
-    return 'FrameDeRostosMsg(larguraImagem: $larguraImagem, alturaImagem: $alturaImagem, rostos: $rostos, timestampMs: $timestampMs, luminanciaMedia: $luminanciaMedia)';
+    return 'FrameDeRostosMsg(larguraBruta: $larguraBruta, alturaBruta: $alturaBruta, rotacaoGraus: $rotacaoGraus, lenteFrontal: $lenteFrontal, larguraPreview: $larguraPreview, alturaPreview: $alturaPreview, rostos: $rostos, timestampMs: $timestampMs, luminanciaMedia: $luminanciaMedia)';
   }
 }
 
@@ -388,17 +424,20 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is StatusPermissaoMsg) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    } else if (value is RetanguloMsg) {
+    } else if (value is ModoDeEscalaMsg) {
       buffer.putUint8(130);
-      writeValue(buffer, value.encode());
-    } else if (value is PontoMsg) {
+      writeValue(buffer, value.index);
+    } else if (value is RetanguloMsg) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
-    } else if (value is RostoMsg) {
+    } else if (value is PontoMsg) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
-    } else if (value is FrameDeRostosMsg) {
+    } else if (value is RostoMsg) {
       buffer.putUint8(133);
+      writeValue(buffer, value.encode());
+    } else if (value is FrameDeRostosMsg) {
+      buffer.putUint8(134);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -412,12 +451,15 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : StatusPermissaoMsg.values[value];
       case 130:
-        return RetanguloMsg.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : ModoDeEscalaMsg.values[value];
       case 131:
-        return PontoMsg.decode(readValue(buffer)!);
+        return RetanguloMsg.decode(readValue(buffer)!);
       case 132:
-        return RostoMsg.decode(readValue(buffer)!);
+        return PontoMsg.decode(readValue(buffer)!);
       case 133:
+        return RostoMsg.decode(readValue(buffer)!);
+      case 134:
         return FrameDeRostosMsg.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -513,6 +555,49 @@ class PlataformaHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Escolhe a lente. Com o preview na tela, o Kotlin abre a câmera de novo.
+  /// Este app usa sempre a frontal e só chama este método para sincronizar.
+  Future<void> usarLenteFrontal(bool frontal) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.checkin_facial_native.PlataformaHostApi.usarLenteFrontal$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[frontal],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Muda o `scaleType` do preview atual e dos próximos.
+  Future<void> usarModoDeEscala(ModoDeEscalaMsg modo) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.checkin_facial_native.PlataformaHostApi.usarModoDeEscala$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[modo],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(

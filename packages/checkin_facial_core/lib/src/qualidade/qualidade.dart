@@ -47,7 +47,8 @@ final class LimitesDeQualidade {
     this.framesParaAprovar = 5,
   }) : assert(framesParaAprovar >= 1, 'precisa de pelo menos 1 frame bom');
 
-  /// Largura mínima do rosto, como fração da largura da imagem.
+  /// Largura mínima do rosto, como fração da largura da imagem **em pé**
+  /// (`FrameDeRostos.larguraEmPe`).
   ///
   /// Critério: a documentação do ML Kit pede pelo menos 100x100 pixels por
   /// rosto, e 200x200 pixels para o contorno (a Fase 4 usa o contorno para
@@ -60,10 +61,14 @@ final class LimitesDeQualidade {
   ///
   /// Armadilha: se o aparelho cair para uma resolução menor (640x480), 0,30
   /// dá só 144 pixels. Confira a resolução real no aparelho.
+  ///
+  /// Em paisagem, a largura em pé é 1280: a mesma fração pede um rosto de
+  /// cerca de 384 pixels, ou o celular mais perto. O check-in foi pensado em
+  /// retrato, e este limite não muda com a rotação.
   final double fracaoMinimaDoRosto;
 
   /// Distância mínima entre a caixa do rosto e cada borda, como fração do
-  /// tamanho da imagem naquele eixo.
+  /// tamanho da imagem em pé naquele eixo.
   ///
   /// A caixa do ML Kit é justa: vai das sobrancelhas ao queixo e não inclui o
   /// cabelo nem a testa inteira. Uma caixa que encosta na borda quase sempre
@@ -258,8 +263,16 @@ final class AvaliadorDeQualidade {
     LimitesDeQualidade limites,
     bool permitirGiroLateral,
   ) sync* {
-    final largura = frame.larguraImagem;
-    final altura = frame.alturaImagem;
+    // O tamanho em pé, e não o bruto: a caixa do ML Kit está na imagem em
+    // pé. Em 90° e 270° (o celular em pé, o caso mais comum), o buffer
+    // chega deitado (1280x960) e a imagem em pé tem 960x1280. Com o tamanho
+    // bruto, a fração usaria 1280 de largura e recusaria rostos bons, e a
+    // margem de baixo usaria 960 e acusaria um corte que não existe.
+    //
+    // A conta fica aqui, e não no adaptador do app, para o frame continuar
+    // com os fatos crus que o `ConversorDeCoordenadas` usa.
+    final largura = frame.larguraEmPe;
+    final altura = frame.alturaEmPe;
     // Um frame sem tamanho não tem como medir fração nem borda.
     if (largura <= 0 || altura <= 0) return;
 

@@ -24,8 +24,8 @@ Rosto rosto({
 );
 
 FrameDeRostos frame(List<Rosto> rostos, {double? luz = 120}) => FrameDeRostos(
-  larguraImagem: largura,
-  alturaImagem: altura,
+  larguraBruta: largura,
+  alturaBruta: altura,
   rostos: rostos,
   luminanciaMedia: luz,
 );
@@ -158,8 +158,8 @@ void main() {
 
     test('frame sem tamanho não quebra a conta', () {
       const vazio = FrameDeRostos(
-        larguraImagem: 0,
-        alturaImagem: 0,
+        larguraBruta: 0,
+        alturaBruta: 0,
         rostos: [
           Rosto(
             esquerda: 0,
@@ -174,6 +174,38 @@ void main() {
       );
 
       expect(motivos(vazio), isEmpty);
+    });
+  });
+
+  group('tamanho em pé (o Kotlin envia o buffer bruto)', () {
+    // Buffer deitado, como o sensor entrega: 640x480. Em 90° e 270°, a
+    // imagem em pé tem 480x640, o mesmo tamanho dos outros testes. A caixa
+    // tem 150 px (0,31 de 480) e a base em 550 (abaixo de 608 = 640 - 5%).
+    // Com o tamanho bruto, ela seria pequena (0,23 de 640) e cortada
+    // embaixo (550 > 456 = 480 - 5%).
+    final caixa = rosto(esquerda: 165, topo: 400, tamanho: 150);
+
+    FrameDeRostos deitado(RotacaoDaImagem rotacao) => FrameDeRostos(
+      larguraBruta: 640,
+      alturaBruta: 480,
+      rotacao: rotacao,
+      rostos: [caixa],
+      luminanciaMedia: 120,
+    );
+
+    test('rotação 90: mede com 480x640 e aprova o rosto', () {
+      expect(motivos(deitado(RotacaoDaImagem.graus90)), isEmpty);
+    });
+
+    test('rotação 270 (frontal em pé): mede com 480x640 e aprova o rosto', () {
+      expect(motivos(deitado(RotacaoDaImagem.graus270)), isEmpty);
+    });
+
+    test('sem rotação, o mesmo buffer fica deitado e recusa o rosto', () {
+      expect(motivos(deitado(RotacaoDaImagem.graus0)), [
+        MotivoRecusa.rostoPequeno,
+        MotivoRecusa.rostoCortado,
+      ]);
     });
   });
 

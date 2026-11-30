@@ -4,5 +4,11 @@ library;
 
 export 'src/camera_preview_nativa.dart';
 export 'src/plataforma_api.g.dart'
-    show FrameDeRostosMsg, PontoMsg, RetanguloMsg, RostoMsg, StatusPermissaoMsg;
+    show
+        FrameDeRostosMsg,
+        ModoDeEscalaMsg,
+        PontoMsg,
+        RetanguloMsg,
+        RostoMsg,
+        StatusPermissaoMsg;
 export 'src/plataforma_nativa.dart';

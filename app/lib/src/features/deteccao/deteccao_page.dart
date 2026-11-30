@@ -4,12 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../providers.dart';
+import '../camera/configuracao_da_camera.dart';
+import '../camera/visor_da_camera.dart';
 
 /// Fase 1: detecção de rosto na câmera frontal, com o contorno desenhado
 /// sobre o preview e os números que a prova de vida (Fase 2) vai usar.
 ///
 /// Fase 3: mostra também a luminância e os motivos de recusa da qualidade do
 /// frame atual. É a tela para calibrar os limites no aparelho.
+///
+/// Base de câmera nova (ADR 0004): o contorno fica certo em retrato e nas 2
+/// paisagens. No `dev`, a tela mostra também a grade e os números da câmera.
 class DeteccaoPage extends ConsumerWidget {
   /// [preview] existe para os testes: o `AndroidView` real não roda no
   /// ambiente de teste do Flutter.
@@ -23,35 +28,26 @@ class DeteccaoPage extends ConsumerWidget {
     final principal = frame?.principal;
     final limites = ref.watch(limitesDeQualidadeProvider);
     final tema = Theme.of(context);
+    final depuracao = ref.watch(ambienteProvider).mostrarDepuracao;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Detecção de rosto')),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          preview,
-          IgnorePointer(
-            child: CustomPaint(painter: PintorDeRostos(frame: frame)),
+      appBar: AppBar(
+        title: const Text('Detecção de rosto'),
+        actions: [if (depuracao) const BotaoDoModoDeEscala()],
+      ),
+      // Sem `limitesNaDepuracao`: o rodapé desta tela já mostra a luz e os
+      // motivos da qualidade. O painel mostra só os números da câmera.
+      body: VisorDaCamera(
+        preview: preview,
+        rodape: Card(
+          color: tema.colorScheme.surface.withValues(alpha: 0.9),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: principal == null
+                ? const Text('Posicione o rosto na frente da câmera.')
+                : _Medidas(rosto: principal, frame: frame!, limites: limites),
           ),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 24,
-            child: Card(
-              color: tema.colorScheme.surface.withValues(alpha: 0.9),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: principal == null
-                    ? const Text('Posicione o rosto na frente da câmera.')
-                    : _Medidas(
-                        rosto: principal,
-                        frame: frame!,
-                        limites: limites,
-                      ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -106,61 +102,4 @@ class _Medidas extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Desenha a caixa de cada rosto e o contorno do rosto principal, espelhados
-/// para coincidir com o preview da câmera frontal.
-class PintorDeRostos extends CustomPainter {
-  PintorDeRostos({required this.frame});
-
-  final FrameDeRostos? frame;
-
-  static final _caixa = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 2
-    ..color = Colors.cyanAccent;
-
-  static final _contorno = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 2
-    ..color = Colors.pinkAccent;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final atual = frame;
-    if (atual == null || atual.larguraImagem == 0) return;
-
-    final conversor = ConversorDeCoordenadas(
-      larguraImagem: atual.larguraImagem,
-      alturaImagem: atual.alturaImagem,
-      larguraTela: size.width,
-      alturaTela: size.height,
-    );
-    Offset naTela(double x, double y) {
-      final p = conversor.paraTela(Ponto(x, y));
-      return Offset(p.x, p.y);
-    }
-
-    for (final rosto in atual.rostos) {
-      // Com o espelho, a esquerda da imagem vira a direita da tela. O
-      // `Rect.fromPoints` aceita os 2 cantos em qualquer ordem.
-      canvas.drawRect(
-        Rect.fromPoints(
-          naTela(rosto.esquerda, rosto.topo),
-          naTela(rosto.direita, rosto.base),
-        ),
-        _caixa,
-      );
-      if (rosto.contorno.length > 2) {
-        final caminho = Path()
-          ..addPolygon([
-            for (final p in rosto.contorno) naTela(p.x, p.y),
-          ], true);
-        canvas.drawPath(caminho, _contorno);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(PintorDeRostos antigo) => antigo.frame != frame;
 }

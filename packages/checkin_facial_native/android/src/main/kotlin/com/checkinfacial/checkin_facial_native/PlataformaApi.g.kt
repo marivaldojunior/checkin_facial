@@ -205,8 +205,21 @@ enum class StatusPermissaoMsg(val raw: Int) {
   }
 }
 
+/** `scaleType` do `PreviewView`: `FILL_CENTER` ou `FIT_CENTER`. */
+enum class ModoDeEscalaMsg(val raw: Int) {
+  PREENCHER_CENTRO(0),
+  AJUSTAR_CENTRO(1);
+
+  companion object {
+    fun ofRaw(raw: Int): ModoDeEscalaMsg? {
+      return values().firstOrNull { it.raw == raw }
+    }
+  }
+}
+
 /**
- * Retângulo em pixels da imagem analisada, já na orientação "em pé".
+ * Retângulo em pixels da imagem analisada, já na orientação "em pé"
+ * (o ML Kit devolve as caixas depois de aplicar a rotação do frame).
  *
  * Generated class from Pigeon that represents data sent in messages.
  */
@@ -258,7 +271,11 @@ data class RetanguloMsg (
   }
 }
 
-/** Generated class from Pigeon that represents data sent in messages. */
+/**
+ * Ponto do contorno, no mesmo referencial em pé das caixas.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
 data class PontoMsg (
   val x: Double,
   val y: Double
@@ -375,13 +392,28 @@ data class RostoMsg (
 }
 
 /**
- * Resultado da detecção de um frame, com o tamanho da imagem "em pé".
+ * Resultado da detecção de um frame, com os fatos crus da câmera. O Dart
+ * faz toda a conta de coordenadas e o tamanho em pé com estes dados.
  *
  * Generated class from Pigeon that represents data sent in messages.
  */
 data class FrameDeRostosMsg (
-  val larguraImagem: Long,
-  val alturaImagem: Long,
+  /**
+   * Tamanho do buffer como o sensor entrega (`ImageProxy.width/height`),
+   * sem rotação.
+   */
+  val larguraBruta: Long,
+  val alturaBruta: Long,
+  /** `ImageInfo.rotationDegrees`: 0, 90, 180 ou 270, no sentido horário. */
+  val rotacaoGraus: Long,
+  /** A lente do vínculo que capturou este frame. */
+  val lenteFrontal: Boolean,
+  /**
+   * Resolução do stream do Preview, no referencial do sensor. É nula até o
+   * CameraX terminar o vínculo.
+   */
+  val larguraPreview: Long? = null,
+  val alturaPreview: Long? = null,
   val rostos: List<RostoMsg>,
   val timestampMs: Long,
   /**
@@ -393,18 +425,26 @@ data class FrameDeRostosMsg (
  {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): FrameDeRostosMsg {
-      val larguraImagem = pigeonVar_list[0] as Long
-      val alturaImagem = pigeonVar_list[1] as Long
-      val rostos = pigeonVar_list[2] as List<RostoMsg>
-      val timestampMs = pigeonVar_list[3] as Long
-      val luminanciaMedia = pigeonVar_list[4] as Double
-      return FrameDeRostosMsg(larguraImagem, alturaImagem, rostos, timestampMs, luminanciaMedia)
+      val larguraBruta = pigeonVar_list[0] as Long
+      val alturaBruta = pigeonVar_list[1] as Long
+      val rotacaoGraus = pigeonVar_list[2] as Long
+      val lenteFrontal = pigeonVar_list[3] as Boolean
+      val larguraPreview = pigeonVar_list[4] as Long?
+      val alturaPreview = pigeonVar_list[5] as Long?
+      val rostos = pigeonVar_list[6] as List<RostoMsg>
+      val timestampMs = pigeonVar_list[7] as Long
+      val luminanciaMedia = pigeonVar_list[8] as Double
+      return FrameDeRostosMsg(larguraBruta, alturaBruta, rotacaoGraus, lenteFrontal, larguraPreview, alturaPreview, rostos, timestampMs, luminanciaMedia)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
-      larguraImagem,
-      alturaImagem,
+      larguraBruta,
+      alturaBruta,
+      rotacaoGraus,
+      lenteFrontal,
+      larguraPreview,
+      alturaPreview,
       rostos,
       timestampMs,
       luminanciaMedia,
@@ -418,20 +458,24 @@ data class FrameDeRostosMsg (
       return true
     }
     val other = other as FrameDeRostosMsg
-    return PlataformaApiPigeonUtils.deepEquals(this.larguraImagem, other.larguraImagem) && PlataformaApiPigeonUtils.deepEquals(this.alturaImagem, other.alturaImagem) && PlataformaApiPigeonUtils.deepEquals(this.rostos, other.rostos) && PlataformaApiPigeonUtils.deepEquals(this.timestampMs, other.timestampMs) && PlataformaApiPigeonUtils.deepEquals(this.luminanciaMedia, other.luminanciaMedia)
+    return PlataformaApiPigeonUtils.deepEquals(this.larguraBruta, other.larguraBruta) && PlataformaApiPigeonUtils.deepEquals(this.alturaBruta, other.alturaBruta) && PlataformaApiPigeonUtils.deepEquals(this.rotacaoGraus, other.rotacaoGraus) && PlataformaApiPigeonUtils.deepEquals(this.lenteFrontal, other.lenteFrontal) && PlataformaApiPigeonUtils.deepEquals(this.larguraPreview, other.larguraPreview) && PlataformaApiPigeonUtils.deepEquals(this.alturaPreview, other.alturaPreview) && PlataformaApiPigeonUtils.deepEquals(this.rostos, other.rostos) && PlataformaApiPigeonUtils.deepEquals(this.timestampMs, other.timestampMs) && PlataformaApiPigeonUtils.deepEquals(this.luminanciaMedia, other.luminanciaMedia)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
-    result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.larguraImagem)
-    result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.alturaImagem)
+    result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.larguraBruta)
+    result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.alturaBruta)
+    result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.rotacaoGraus)
+    result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.lenteFrontal)
+    result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.larguraPreview)
+    result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.alturaPreview)
     result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.rostos)
     result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.timestampMs)
     result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.luminanciaMedia)
     return result
   }
   override fun toString(): String {
-    return "FrameDeRostosMsg(larguraImagem=$larguraImagem, alturaImagem=$alturaImagem, rostos=$rostos, timestampMs=$timestampMs, luminanciaMedia=$luminanciaMedia)"
+    return "FrameDeRostosMsg(larguraBruta=$larguraBruta, alturaBruta=$alturaBruta, rotacaoGraus=$rotacaoGraus, lenteFrontal=$lenteFrontal, larguraPreview=$larguraPreview, alturaPreview=$alturaPreview, rostos=$rostos, timestampMs=$timestampMs, luminanciaMedia=$luminanciaMedia)"
   }
 }
 private open class PlataformaApiPigeonCodec : StandardMessageCodec() {
@@ -443,21 +487,26 @@ private open class PlataformaApiPigeonCodec : StandardMessageCodec() {
         }
       }
       130.toByte() -> {
-        return (readValue(buffer) as? List<Any?>)?.let {
-          RetanguloMsg.fromList(it)
+        return (readValue(buffer) as Long?)?.let {
+          ModoDeEscalaMsg.ofRaw(it.toInt())
         }
       }
       131.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PontoMsg.fromList(it)
+          RetanguloMsg.fromList(it)
         }
       }
       132.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          RostoMsg.fromList(it)
+          PontoMsg.fromList(it)
         }
       }
       133.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          RostoMsg.fromList(it)
+        }
+      }
+      134.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           FrameDeRostosMsg.fromList(it)
         }
@@ -471,20 +520,24 @@ private open class PlataformaApiPigeonCodec : StandardMessageCodec() {
         stream.write(129)
         writeValue(stream, value.raw.toLong())
       }
-      is RetanguloMsg -> {
+      is ModoDeEscalaMsg -> {
         stream.write(130)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is PontoMsg -> {
+      is RetanguloMsg -> {
         stream.write(131)
         writeValue(stream, value.toList())
       }
-      is RostoMsg -> {
+      is PontoMsg -> {
         stream.write(132)
         writeValue(stream, value.toList())
       }
-      is FrameDeRostosMsg -> {
+      is RostoMsg -> {
         stream.write(133)
+        writeValue(stream, value.toList())
+      }
+      is FrameDeRostosMsg -> {
+        stream.write(134)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -506,6 +559,13 @@ interface PlataformaHostApi {
   /** Para de analisar os frames. O preview continua. */
   fun pausarAnalise()
   fun retomarAnalise()
+  /**
+   * Escolhe a lente. Com o preview na tela, o Kotlin abre a câmera de novo.
+   * Este app usa sempre a frontal e só chama este método para sincronizar.
+   */
+  fun usarLenteFrontal(frontal: Boolean)
+  /** Muda o `scaleType` do preview atual e dos próximos. */
+  fun usarModoDeEscala(modo: ModoDeEscalaMsg)
 
   companion object {
     /** The codec used by PlataformaHostApi. */
@@ -571,6 +631,42 @@ interface PlataformaHostApi {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               api.retomarAnalise()
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlataformaApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.checkin_facial_native.PlataformaHostApi.usarLenteFrontal$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val frontalArg = args[0] as Boolean
+            val wrapped: List<Any?> = try {
+              api.usarLenteFrontal(frontalArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlataformaApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.checkin_facial_native.PlataformaHostApi.usarModoDeEscala$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val modoArg = args[0] as ModoDeEscalaMsg
+            val wrapped: List<Any?> = try {
+              api.usarModoDeEscala(modoArg)
               listOf(null)
             } catch (exception: Throwable) {
               PlataformaApiPigeonUtils.wrapError(exception)

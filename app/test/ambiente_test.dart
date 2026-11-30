@@ -17,7 +17,7 @@ void main() {
     expect(Ambiente.prod.mostrarFaixa, isFalse);
   });
 
-  test('só o dev mostra a depuração da qualidade', () {
+  test('só o dev mostra a depuração (qualidade e câmera)', () {
     expect(Ambiente.dev.mostrarDepuracao, isTrue);
     expect(Ambiente.prod.mostrarDepuracao, isFalse);
   });

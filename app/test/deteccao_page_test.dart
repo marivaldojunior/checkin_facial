@@ -12,7 +12,11 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [fonteDeRostosProvider.overrideWithValue(fonte)],
+        overrides: [
+          fonteDeRostosProvider.overrideWithValue(fonte),
+          // O controle nativo chama o Pigeon, que não existe nos testes.
+          controleDaCameraProvider.overrideWithValue(ControleDaCameraFake()),
+        ],
         child: const MaterialApp(
           home: DeteccaoPage(preview: ColoredBox(color: Colors.black)),
         ),
@@ -22,8 +26,8 @@ void main() {
 
     fonte.emitir(
       const FrameDeRostos(
-        larguraImagem: 480,
-        alturaImagem: 640,
+        larguraBruta: 480,
+        alturaBruta: 640,
         luminanciaMedia: 87.4,
         rostos: [
           Rosto(

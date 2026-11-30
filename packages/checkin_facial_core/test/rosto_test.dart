@@ -14,46 +14,53 @@ void main() {
 
   test('o rosto principal é o maior (o mais perto da câmera)', () {
     final frame = FrameDeRostos(
-      larguraImagem: 480,
-      alturaImagem: 640,
+      larguraBruta: 480,
+      alturaBruta: 640,
       rostos: [rosto(0, 50), rosto(100, 300), rosto(350, 400)],
     );
 
     expect(frame.principal?.esquerda, 100);
     expect(
       const FrameDeRostos(
-        larguraImagem: 1,
-        alturaImagem: 1,
+        larguraBruta: 1,
+        alturaBruta: 1,
         rostos: [],
       ).principal,
       isNull,
     );
   });
 
-  group('ConversorDeCoordenadas', () {
-    test('espelha o eixo X por padrão (câmera frontal)', () {
-      const conversor = ConversorDeCoordenadas(
-        larguraImagem: 100,
-        alturaImagem: 100,
-        larguraTela: 200,
-        alturaTela: 200,
-      );
+  test('a caixa do rosto vira um Retangulo com posição e tamanho', () {
+    expect(rosto(100, 300).caixa, const Retangulo(100, 0, 200, 100));
+  });
 
-      expect(conversor.paraTela(const Ponto(10, 20)), const Ponto(180, 40));
-    });
+  test('o frame usa a câmera frontal quando a lente não é informada', () {
+    const frame = FrameDeRostos(larguraBruta: 1, alturaBruta: 1, rostos: []);
 
-    test('sem espelho, só escala e centraliza', () {
-      const conversor = ConversorDeCoordenadas(
-        larguraImagem: 480,
-        alturaImagem: 640,
-        larguraTela: 400,
-        alturaTela: 900,
-        espelhar: false,
-      );
-      final centro = conversor.paraTela(const Ponto(240, 320));
+    expect(frame.lente, LenteDaCamera.frontal);
+    expect(frame.rotacao, RotacaoDaImagem.graus0);
+  });
 
-      expect(centro.x, closeTo(200, 1e-9));
-      expect(centro.y, closeTo(450, 1e-9));
-    });
+  group('tamanho em pé do FrameDeRostos', () {
+    const casos = {
+      RotacaoDaImagem.graus0: (1280.0, 960.0),
+      RotacaoDaImagem.graus90: (960.0, 1280.0),
+      RotacaoDaImagem.graus180: (1280.0, 960.0),
+      RotacaoDaImagem.graus270: (960.0, 1280.0),
+    };
+    for (final MapEntry(key: rotacao, value: (largura, altura))
+        in casos.entries) {
+      test('em ${rotacao.graus}° o tamanho em pé é $largura x $altura', () {
+        final frame = FrameDeRostos(
+          larguraBruta: 1280,
+          alturaBruta: 960,
+          rotacao: rotacao,
+          rostos: const [],
+        );
+
+        expect(frame.larguraEmPe, largura);
+        expect(frame.alturaEmPe, altura);
+      });
+    }
   });
 }

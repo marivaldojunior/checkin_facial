@@ -1,7 +1,7 @@
 package com.checkinfacial.checkin_facial_native
 
 import android.content.Context
-import androidx.camera.core.CameraSelector
+import androidx.camera.view.PreviewView
 import androidx.lifecycle.LifecycleOwner
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
@@ -19,6 +19,7 @@ class CheckinFacialNativePlugin : FlutterPlugin, ActivityAware, PlataformaHostAp
     private lateinit var contexto: Context
     private lateinit var analisador: AnalisadorDeRostos
     private lateinit var camera: CameraController
+    private lateinit var fabricaDePreview: CameraPreviewFactory
     private val emissor = EmissorDeFrames()
     private val permissao = PermissaoCameraHandler()
     private var activityBinding: ActivityPluginBinding? = null
@@ -26,17 +27,15 @@ class CheckinFacialNativePlugin : FlutterPlugin, ActivityAware, PlataformaHostAp
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         contexto = binding.applicationContext
         analisador = AnalisadorDeRostos(emissor::emitir)
-        camera = CameraController(
-            contexto,
-            analisador,
-            CameraSelector.DEFAULT_FRONT_CAMERA,
-            emissor::erro,
-        )
+        // O construtor não recebe mais um `CameraSelector`: a lente é um
+        // estado do `CameraController` (frontal por padrão neste app).
+        camera = CameraController(contexto, analisador, emissor::erro)
+        fabricaDePreview = CameraPreviewFactory(camera)
         PlataformaHostApi.setUp(binding.binaryMessenger, this)
         FramesStreamHandler.register(binding.binaryMessenger, emissor)
         binding.platformViewRegistry.registerViewFactory(
             CameraPreviewFactory.VIEW_TYPE,
-            CameraPreviewFactory(camera),
+            fabricaDePreview,
         )
     }
 
@@ -76,6 +75,15 @@ class CheckinFacialNativePlugin : FlutterPlugin, ActivityAware, PlataformaHostAp
 
     override fun retomarAnalise() {
         analisador.pausado = false
+    }
+
+    override fun usarLenteFrontal(frontal: Boolean) = camera.usarLenteFrontal(frontal)
+
+    override fun usarModoDeEscala(modo: ModoDeEscalaMsg) {
+        fabricaDePreview.scaleType = when (modo) {
+            ModoDeEscalaMsg.PREENCHER_CENTRO -> PreviewView.ScaleType.FILL_CENTER
+            ModoDeEscalaMsg.AJUSTAR_CENTRO -> PreviewView.ScaleType.FIT_CENTER
+        }
     }
 }
 

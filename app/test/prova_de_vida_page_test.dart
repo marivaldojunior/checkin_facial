@@ -31,8 +31,8 @@ Rosto rosto({
 );
 
 FrameDeRostos frame(List<Rosto> rostos, {double luz = 120}) => FrameDeRostos(
-  larguraImagem: 480,
-  alturaImagem: 640,
+  larguraBruta: 480,
+  alturaBruta: 640,
   rostos: rostos,
   luminanciaMedia: luz,
 );
@@ -71,6 +71,8 @@ void main() {
         overrides: [
           ambienteProvider.overrideWithValue(ambiente),
           fonteDeRostosProvider.overrideWithValue(fonte),
+          // O controle nativo chama o Pigeon, que não existe nos testes.
+          controleDaCameraProvider.overrideWithValue(ControleDaCameraFake()),
           relogioProvider.overrideWithValue(() => agora),
           // Semente fixa: a ordem dos desafios é a mesma em toda execução.
           geradorAleatorioProvider.overrideWithValue(Random(3)),

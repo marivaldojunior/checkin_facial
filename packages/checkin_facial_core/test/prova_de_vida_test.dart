@@ -26,7 +26,7 @@ Rosto rosto({
 );
 
 FrameDeRostos frame(List<Rosto> rostos) =>
-    FrameDeRostos(larguraImagem: 480, alturaImagem: 640, rostos: rostos);
+    FrameDeRostos(larguraBruta: 480, alturaBruta: 640, rostos: rostos);
 
 /// Sequência de frames que cumpre o desafio, com o rosto de ID [id].
 List<FrameDeRostos> framesQueCumprem(Desafio desafio, {int? id = 1}) {

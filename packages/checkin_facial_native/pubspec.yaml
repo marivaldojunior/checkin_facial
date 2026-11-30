@@ -1,6 +1,6 @@
 name: checkin_facial_native
 description: Plugin Android do App 3 — recursos nativos em Kotlin, com ponte Pigeon.
-version: 0.1.0
+version: 0.2.0
 publish_to: none
 resolution: workspace
 

@@ -1,7 +1,6 @@
 package com.checkinfacial.checkin_facial_native
 
 import androidx.camera.core.ExperimentalGetImage
-import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.FaceContour
@@ -24,8 +23,31 @@ import com.google.mlkit.vision.face.FaceDetectorOptions
  * - `enableTracking()`: mantém o mesmo ID para o mesmo rosto entre frames.
  *   A Fase 2 usa o ID para garantir que o desafio foi feito pela mesma pessoa.
  *
- * Câmera frontal: as caixas do ML Kit **não** são espelhadas, mas o preview é.
- * O Dart espelha o eixo X na hora de desenhar (`ConversorDeCoordenadas`).
+ * Coordenadas: este analisador **não** faz conta nenhuma. Ele envia ao Dart
+ * os fatos do frame:
+ * - o tamanho bruto do buffer (`ImageProxy.width/height`, no referencial do
+ *   sensor, que costuma ficar "deitado");
+ * - a `rotationDegrees` do frame;
+ * - a lente e a resolução do Preview (de [InfoDoVinculo]).
+ *
+ * As caixas e os contornos, porém, já vêm "em pé": o ML Kit recebe a
+ * rotação e devolve as coordenadas na imagem girada. A documentação do
+ * `MlKitAnalyzer` do CameraX diz isso com todas as letras: no
+ * `COORDINATE_SYSTEM_ORIGINAL`, o referencial do ML Kit é o buffer com a
+ * rotação aplicada. Com a altura `h` e a rotação 90°, o (0, 0) do resultado
+ * é o pixel (0, h) do buffer.
+ * Fonte: https://developer.android.com/reference/androidx/camera/mlkit/vision/MlKitAnalyzer
+ * (construtor). O guia do Face Detection só fala em "coordenadas na imagem
+ * de entrada": https://developers.google.com/ml-kit/vision/face-detection/android
+ *
+ * Por que não passar rotação 0 ao ML Kit, para receber coordenadas brutas:
+ * o detector de rosto procura rostos em pé. Com a imagem deitada, ele perde
+ * o rosto ou erra os ângulos.
+ *
+ * Câmera frontal: as coordenadas e os ângulos do ML Kit **não** são
+ * espelhados, mas o preview é. O Dart espelha só o desenho
+ * (`ConversorDeCoordenadas`). O ângulo Y vai cru: veja o comentário em
+ * `LimiaresProvaDeVida.sinalYParaEsquerda` no `_core`.
  *
  * Fase 3: cada frame leva também a luminância média (veja [luminanciaMedia]).
  * O número vai cru. O Dart decide o que é "pouca luz".
@@ -33,7 +55,7 @@ import com.google.mlkit.vision.face.FaceDetectorOptions
 @androidx.annotation.OptIn(markerClass = [ExperimentalGetImage::class])
 internal class AnalisadorDeRostos(
     private val emitir: (FrameDeRostosMsg) -> Unit,
-) : ImageAnalysis.Analyzer {
+) : AnalisadorDeCamera {
 
     @Volatile var pausado: Boolean = false
 
@@ -46,28 +68,41 @@ internal class AnalisadorDeRostos(
             .build(),
     )
 
-    override fun analyze(imageProxy: ImageProxy) {
-        val mediaImage = imageProxy.image
+    override fun analisar(imagem: ImageProxy, info: InfoDoVinculo) {
+        val mediaImage = imagem.image
         if (pausado || mediaImage == null) {
-            imageProxy.close()
+            imagem.close()
             return
         }
-        val rotacao = imageProxy.imageInfo.rotationDegrees
-        val emPe = rotacao == 90 || rotacao == 270
-        val largura = if (emPe) imageProxy.height else imageProxy.width
-        val altura = if (emPe) imageProxy.width else imageProxy.height
+        // Lidos aqui, na thread de análise: o ImageProxy fecha antes de o
+        // Dart receber o frame.
+        //
+        // O tamanho vai bruto, sem trocar a largura com a altura. A base
+        // antiga trocava os 2 em 90/270 aqui, e o Dart não sabia mais a
+        // rotação do frame. Agora o Dart calcula o tamanho em pé (para a
+        // qualidade) e a conta da tela com a mesma rotação.
+        val rotacao = imagem.imageInfo.rotationDegrees
+        val largura = imagem.width
+        val altura = imagem.height
+        val resolucaoPreview = info.resolucaoPreview
         // Mede a luz aqui, antes do ML Kit e na thread de análise: a imagem
         // ainda está aberta, e o `close()` só acontece no fim do `process`.
         // A média não depende da rotação, então usa o frame como ele vem.
-        val luz = luminanciaMedia(imageProxy)
+        val luz = luminanciaMedia(imagem)
 
         detector.process(InputImage.fromMediaImage(mediaImage, rotacao))
             .addOnSuccessListener { rostos ->
                 if (pausado) return@addOnSuccessListener
+                // Um frame sem rostos também vai para o Dart: ele limpa o
+                // overlay e a qualidade recusa com "sem rosto".
                 emitir(
                     FrameDeRostosMsg(
-                        larguraImagem = largura.toLong(),
-                        alturaImagem = altura.toLong(),
+                        larguraBruta = largura.toLong(),
+                        alturaBruta = altura.toLong(),
+                        rotacaoGraus = rotacao.toLong(),
+                        lenteFrontal = info.lenteFrontal,
+                        larguraPreview = resolucaoPreview?.width?.toLong(),
+                        alturaPreview = resolucaoPreview?.height?.toLong(),
                         rostos = rostos.map { rosto ->
                             val caixa = rosto.boundingBox
                             RostoMsg(
@@ -96,7 +131,9 @@ internal class AnalisadorDeRostos(
                     ),
                 )
             }
-            .addOnCompleteListener { imageProxy.close() }
+            // O ImageProxy só fecha depois do ML Kit: o InputImage usa o
+            // mesmo buffer.
+            .addOnCompleteListener { imagem.close() }
     }
 
     fun fechar() = detector.close()

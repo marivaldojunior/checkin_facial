@@ -2,7 +2,7 @@
 
 App 3 do plano de estudos de Flutter com visão computacional e IA. O app pede ações aleatórias (piscar, sorrir, virar a cabeça) para confirmar uma pessoa real, e depois compara o rosto com o rosto cadastrado. Neste app, a IA roda no lado Dart.
 
-**Fase atual:** Fase 3 — Qualidade: a prova de vida só começa e só continua quando o rosto está grande, de frente, inteiro na imagem e com luz suficiente. A perda de qualidade pausa o desafio, com o prazo congelado e um limite total de pausa (ADR 0003). No flavor dev, um painel mostra a luz, os ângulos e os motivos de recusa.
+**Fase atual:** Fase 3 — Qualidade: a prova de vida só começa e só continua quando o rosto está grande, de frente, inteiro na imagem e com luz suficiente. A perda de qualidade pausa o desafio, com o prazo congelado e um limite total de pausa (ADR 0003). No flavor dev, um painel mostra a luz, os ângulos, os motivos de recusa e os números da câmera. As caixas e os contornos do rosto ficam alinhados em todas as rotações, com a base de câmera do App 2 (ADR 0004).
 
 **Próximo passo:** Fase 4 — Reconhecimento: cadastro do rosto, geração do embedding e comparação 1:1.
 
@@ -70,6 +70,15 @@ checkin_facial/
 | `prod` | Check-in facial | Sem ferramentas de depuração. |
 
 O release ainda assina com a chave de debug. Configure uma chave de release antes de publicar.
+
+## Coordenadas em todas as rotações
+
+O app usa a mesma base de câmera da Fase 2 do [tradutor_visual](https://github.com/marivaldojunior/tradutor_visual). Veja o [ADR 0004](docs/adr/0004-base-de-camera-nova.md).
+
+- O `targetRotation` do Preview e da ImageAnalysis segue o display, com um `DisplayListener`.
+- O Kotlin envia o tamanho bruto da imagem, a `rotationDegrees` e a lente. O `ConversorDeCoordenadas` do `_core` converte a caixa e os contornos do rosto.
+- A câmera frontal é fixa. O espelho é só do desenho: a prova de vida e a qualidade usam o ângulo Y que o ML Kit mede.
+- A qualidade mede o tamanho do rosto com o tamanho da imagem em pé, também em paisagem.
 
 ## Roadmap
 

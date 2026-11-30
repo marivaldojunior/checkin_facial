@@ -34,12 +34,24 @@ abstract final class LimiaresProvaDeVida {
 
   /// Sinal do ângulo Y quando a pessoa vira a cabeça para a **esquerda dela**.
   ///
-  /// Pela documentação do ML Kit, o Y é positivo quando o rosto vira para o
-  /// lado direito da imagem. A imagem da câmera frontal não é espelhada, e o
-  /// lado direito da imagem é o lado esquerdo da pessoa. Por isso o valor é
-  /// `1`. **Confira no aparelho**: abra a tela de detecção, vire a cabeça
-  /// para a sua esquerda e veja o sinal do Y. Se for negativo, troque para
-  /// `-1`.
+  /// Pela documentação do ML Kit, o Y é positivo quando o rosto olha para a
+  /// direita da câmera, e negativo quando olha para a esquerda
+  /// (https://developers.google.com/ml-kit/vision/face-detection/face-detection-concepts).
+  /// A imagem que o ML Kit analisa não é espelhada, e o lado direito dessa
+  /// imagem é o lado esquerdo da pessoa. Por isso o valor é `1`.
+  ///
+  /// O espelho da tela **não** muda este sinal. O `PreviewView` espelha só
+  /// os pixels do preview da frontal, e o `ConversorDeCoordenadas` espelha só
+  /// o desenho. O ângulo vem do ML Kit, medido na imagem sem espelho. Por
+  /// isso o desafio "vire a cabeça" ([DetectorDeVirada]) e a qualidade
+  /// (`LimitesDeQualidade.anguloMaximoY`) usam o valor cru do ML Kit. Não
+  /// inverta este sinal por causa do espelho: o desenho já cuida disso.
+  ///
+  /// A rotação do aparelho também não muda o sinal: o ML Kit mede o ângulo
+  /// na imagem em pé (ele recebe a rotação do frame).
+  ///
+  /// **Confira no aparelho**: abra a tela de detecção, vire a cabeça para a
+  /// sua esquerda e veja o sinal do Y. Se for negativo, troque para `-1`.
   static const sinalYParaEsquerda = 1;
 }
 

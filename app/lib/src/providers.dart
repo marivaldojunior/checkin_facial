@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:checkin_facial_core/checkin_facial_core.dart';
 
 import 'ambiente.dart';
+import 'infra/controle_da_camera_nativo.dart';
 import 'infra/fonte_de_rostos_nativa.dart';
 import 'infra/fonte_permissao_camera_nativa.dart';
 
@@ -29,6 +30,12 @@ final fonteDeRostosProvider = Provider<FonteDeRostos>(
 /// Último frame analisado (o `StreamProvider` guarda só o mais recente).
 final frameDeRostosProvider = StreamProvider<FrameDeRostos>(
   (ref) => ref.watch(fonteDeRostosProvider).frames,
+);
+
+/// Comandos para a câmera nativa (lente e modo do preview). Nos testes, use o
+/// `ControleDaCameraFake`.
+final controleDaCameraProvider = Provider<ControleDaCamera>(
+  (ref) => ControleDaCameraNativo(),
 );
 
 /// Relógio da prova de vida. Nos testes, troque por um relógio manual.

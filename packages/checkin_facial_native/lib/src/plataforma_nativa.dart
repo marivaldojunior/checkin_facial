@@ -1,6 +1,10 @@
 import 'plataforma_api.g.dart' as pigeon;
 import 'plataforma_api.g.dart'
-    show FrameDeRostosMsg, PlataformaHostApi, StatusPermissaoMsg;
+    show
+        FrameDeRostosMsg,
+        ModoDeEscalaMsg,
+        PlataformaHostApi,
+        StatusPermissaoMsg;
 
 /// Fachada sobre o código gerado pelo Pigeon. O app usa esta classe por meio
 /// de adaptadores das interfaces do pacote `_core`.
@@ -28,4 +32,9 @@ class PlataformaNativa {
   Future<void> pausarAnalise() => _api.pausarAnalise();
 
   Future<void> retomarAnalise() => _api.retomarAnalise();
+
+  Future<void> usarLenteFrontal(bool frontal) => _api.usarLenteFrontal(frontal);
+
+  Future<void> usarModoDeEscala(ModoDeEscalaMsg modo) =>
+      _api.usarModoDeEscala(modo);
 }

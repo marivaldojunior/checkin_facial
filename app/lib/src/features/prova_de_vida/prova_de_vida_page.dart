@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../providers.dart';
-import '../deteccao/deteccao_page.dart';
-import '../qualidade/painel_de_depuracao.dart';
+import '../camera/configuracao_da_camera.dart';
+import '../camera/visor_da_camera.dart';
 
 /// Fase 2: prova de vida com 3 desafios aleatórios (piscar, sorrir e virar a
 /// cabeça) e prazo para cada um.
@@ -28,59 +28,32 @@ class ProvaDeVidaPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final estado = ref.watch(provaDeVidaProvider);
-    final frame = ref.watch(frameDeRostosProvider).value;
     final depuracao = ref.watch(ambienteProvider).mostrarDepuracao;
     final tema = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Prova de vida')),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          preview,
-          // O contorno dá retorno visual: a pessoa vê que o app achou o
-          // rosto dela.
-          IgnorePointer(
-            child: CustomPaint(painter: PintorDeRostos(frame: frame)),
-          ),
-          if (depuracao)
-            Positioned(
-              left: 8,
-              top: 8,
-              child: Card(
-                color: tema.colorScheme.surface.withValues(alpha: 0.8),
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: PainelDeDepuracao(
-                    frame: frame,
-                    limites: ref.watch(limitesDeQualidadeProvider),
-                    framesBonsSeguidos: switch (estado) {
-                      AguardandoRosto(:final qualidade) ||
-                      DesafioPausado(
-                        :final qualidade,
-                      ) => qualidade.framesBonsSeguidos,
-                      _ => null,
-                    },
-                  ),
-                ),
-              ),
-            ),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 24,
-            child: Card(
-              color: tema.colorScheme.surface.withValues(alpha: 0.9),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: _Painel(
-                  estado: estado,
-                  reiniciar: ref.read(provaDeVidaProvider.notifier).reiniciar,
-                ),
-              ),
+      appBar: AppBar(
+        title: const Text('Prova de vida'),
+        actions: [if (depuracao) const BotaoDoModoDeEscala()],
+      ),
+      body: VisorDaCamera(
+        preview: preview,
+        limitesNaDepuracao: ref.watch(limitesDeQualidadeProvider),
+        framesBonsSeguidos: switch (estado) {
+          AguardandoRosto(:final qualidade) ||
+          DesafioPausado(:final qualidade) => qualidade.framesBonsSeguidos,
+          _ => null,
+        },
+        rodape: Card(
+          color: tema.colorScheme.surface.withValues(alpha: 0.9),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: _Painel(
+              estado: estado,
+              reiniciar: ref.read(provaDeVidaProvider.notifier).reiniciar,
             ),
           ),
-        ],
+        ),
       ),
     );
   }

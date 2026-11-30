@@ -1,3 +1,8 @@
+## 0.5.0
+
+- Base de câmera nova, copiada da Fase 2 do App 2 (ADR 0004): o `ConversorDeCoordenadas` cobre as rotações 0/90/180/270, o espelho da câmera frontal e os modos FILL_CENTER e FIT_CENTER, e converte as caixas e os contornos. O `FrameDeRostos` carrega o tamanho bruto, a rotação, a lente e a resolução do Preview de cada frame. Novos tipos: `Retangulo`, `RotacaoDaImagem`, `ModoDeEscala`, `LenteDaCamera` e `ControleDaCamera`. O `Ponto` foi para `coordenadas/geometria.dart`.
+- A qualidade mede a fração do rosto e a margem da borda com o tamanho em pé (`larguraEmPe`/`alturaEmPe`).
+
 ## 0.4.0
 
 - Fase 3 — Qualidade: `AvaliadorDeQualidade`, com os limites em `LimitesDeQualidade` (fração do rosto, bordas, ângulos X, Y e Z, luz e 1 rosto só) e o resultado `sealed` (`QualidadeAprovada` ou `QualidadeRecusada` com os motivos).
