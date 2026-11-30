@@ -78,6 +78,7 @@ void main() {
   late FonteDeRostosFake fonte;
   late CapturadorDeRostoFake capturador;
   late RepositorioDeCadastroFake repositorio;
+  late RepositorioDeHistoricoFake historico;
   late GeradorDeEmbeddingFake gerador;
   late ProviderContainer container;
   final agora = DateTime(2026, 11, 30, 10);
@@ -85,6 +86,7 @@ void main() {
   setUp(() {
     capturador = CapturadorDeRostoFake();
     repositorio = RepositorioDeCadastroFake();
+    historico = RepositorioDeHistoricoFake(relogio: () => agora);
     gerador = GeradorDeEmbeddingFake();
   });
 
@@ -116,6 +118,7 @@ void main() {
           limitesDeQualidadeProvider.overrideWithValue(limites1),
           capturadorDeRostoProvider.overrideWithValue(capturador),
           repositorioDeCadastroProvider.overrideWithValue(repositorio),
+          repositorioDeHistoricoProvider.overrideWithValue(historico),
           modeloProvider.overrideWith(
             (ref) async => modelo ?? ModeloPronto(gerador),
           ),
@@ -186,6 +189,11 @@ void main() {
       expect(find.text('Check-in confirmado'), findsOneWidget);
       expect(find.text('Similaridade: 1,00 (limiar 0,50)'), findsOneWidget);
       expect(capturador.pedidos.single.tamanho, 112);
+
+      // Fase 5: o check-in vai para o histórico, com a similaridade no dev.
+      final registro = (await historico.listar()).single;
+      expect(registro.resultado, ResultadoDoCheckin.aprovado);
+      expect(registro.similaridade, closeTo(1, 1e-9));
     });
 
     testWidgets('outra pessoa: recusa, e o prod esconde a similaridade', (
@@ -200,6 +208,10 @@ void main() {
 
       expect(find.text('Rosto não reconhecido'), findsOneWidget);
       expect(find.textContaining('Similaridade'), findsNothing);
+      // No prod, o histórico não guarda a similaridade (minimização).
+      final registro = (await historico.listar()).single;
+      expect(registro.resultado, ResultadoDoCheckin.rostoDiferente);
+      expect(registro.similaridade, isNull);
 
       // "Tentar de novo" começa outra prova.
       await tester.tap(find.text('Tentar de novo'));
@@ -220,6 +232,9 @@ void main() {
         ),
         findsOneWidget,
       );
+      final registro = (await historico.listar()).single;
+      expect(registro.resultado, ResultadoDoCheckin.reprovado);
+      expect(registro.detalhe, MotivoReprovacao.rostoTrocado.name);
     });
 
     testWidgets('sem o modelo, avisa e não abre a câmera', (tester) async {
@@ -267,6 +282,8 @@ void main() {
       expect(salvo.consentimentoEm.isAtSameMomentAs(agora), isTrue);
       expect(salvo.paraJson().keys, isNot(contains('imagem')));
       expect(gerador.chamadas, 3);
+      // O histórico é só de check-ins: o cadastro não entra.
+      expect(await historico.listar(), isEmpty);
     });
   });
 

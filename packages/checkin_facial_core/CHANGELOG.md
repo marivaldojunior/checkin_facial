@@ -1,3 +1,10 @@
+## 0.7.0
+
+- Fase 5 — Histórico (ADR 0006): `RegistroDeCheckin` (data em UTC, resultado, motivo, detalhe e a similaridade só quando o app pede) e `ResultadoDoCheckin`.
+- `registroDoCheckin` converte só os estados finais do check-in (`FluxoComparado` e `FluxoFalhou`) em registro.
+- `PoliticaDeRetencao` (90 dias e 1.000 registros por padrão), `ResumoDoHistorico` e o JSON versionado (`codificarHistorico`, `decodificarHistorico`, `HistoricoDeVersaoNova`), com leitura tolerante por registro.
+- `RepositorioDeHistorico` com fake.
+
 ## 0.6.0
 
 - Fase 4 — Reconhecimento (ADR 0005): `Embedding` com normalização L2 e `similaridadeCosseno` (movida para `reconhecimento/embedding.dart`).

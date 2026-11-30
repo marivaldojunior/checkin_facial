@@ -4,6 +4,7 @@ import 'package:checkin_facial_core/checkin_facial_core.dart';
 
 import '../../providers.dart';
 import '../deteccao/deteccao_page.dart';
+import '../historico/historico_page.dart';
 import '../prova_de_vida/prova_de_vida_page.dart';
 import '../reconhecimento/consentimento_page.dart';
 import '../reconhecimento/fluxo_biometrico_controller.dart';
@@ -30,7 +31,7 @@ class InicioPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('App 3 · Fase 4', style: tema.textTheme.titleMedium),
+          Text('App 3 · Fase 5', style: tema.textTheme.titleMedium),
           const SizedBox(height: 8),
           const Text(
             'Reconhecimento: cadastre o rosto (3 amostras, depois da prova de '
@@ -157,6 +158,13 @@ class _Reconhecimento extends ConsumerWidget {
               : null,
           icon: const Icon(Icons.login),
           label: const Text('Fazer check-in'),
+        ),
+        const SizedBox(height: 8),
+        // O histórico abre sem câmera e sem modelo: ele só lê o arquivo.
+        OutlinedButton.icon(
+          onPressed: () => abrir(const HistoricoPage()),
+          icon: const Icon(Icons.history),
+          label: const Text('Histórico de check-ins'),
         ),
         const SizedBox(height: 8),
         TextButton.icon(

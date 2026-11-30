@@ -96,10 +96,32 @@ class FluxoBiometricoController extends Notifier<EstadoDoFluxo> {
       ),
     };
 
+    final historico = ref.watch(repositorioDeHistoricoProvider);
+    final guardarSimilaridade = ref.watch(ambienteProvider).mostrarDepuracao;
+    var registrado = false;
     final mudancas = fluxo.mudancas.listen((estado) {
       state = estado;
       // A tela inicial mostra se existe cadastro.
       if (estado is FluxoCadastrado) ref.invalidate(cadastroProvider);
+      // Fase 5: o estado final do check-in vai para o histórico, uma vez só
+      // por tentativa. O cadastro não entra (`registroDoCheckin` devolve
+      // `null` para ele, e o pedido de cadastro nem chega aqui).
+      if (pedido.cadastro || registrado) return;
+      final registro = registroDoCheckin(
+        estado,
+        agora: relogio(),
+        guardarSimilaridade: guardarSimilaridade,
+      );
+      if (registro == null) return;
+      registrado = true;
+      // Sem `await`: o resultado aparece na tela na hora, e a escrita
+      // acontece depois. Uma falha ao gravar não muda o resultado do
+      // check-in, só não deixa o registro.
+      unawaited(
+        historico.adicionar(registro).catchError((Object erro) {
+          debugPrint('Não foi possível gravar o histórico: $erro');
+        }),
+      );
     });
     final frames = ref
         .watch(fonteDeRostosProvider)

@@ -8,6 +8,7 @@ export 'src/coordenadas/geometria.dart';
 export 'src/coordenadas/modo_de_escala.dart';
 export 'src/coordenadas/rotacao_da_imagem.dart';
 export 'src/deteccao/rosto.dart';
+export 'src/historico/historico_de_checkins.dart';
 export 'src/permissao_camera.dart';
 export 'src/prova_de_vida/detector_de_desafio.dart';
 export 'src/prova_de_vida/prova_de_vida.dart';

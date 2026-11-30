@@ -2,9 +2,9 @@
 
 App 3 do plano de estudos de Flutter com visão computacional e IA. O app pede ações aleatórias (piscar, sorrir, virar a cabeça) para confirmar uma pessoa real, e depois compara o rosto com o rosto cadastrado. Neste app, a IA roda no lado Dart.
 
-**Fase atual:** Fase 4 — Reconhecimento: depois da qualidade e da prova de vida, o Kotlin recorta e alinha o rosto pelos olhos, e o Dart gera o embedding com o `tflite_flutter` num isolate. O cadastro guarda só a média normalizada de 3 amostras, cifrada no Keystore, com termo de consentimento (LGPD). O check-in compara por similaridade de cosseno (ADR 0005). As caixas e os contornos ficam alinhados em todas as rotações (ADR 0004).
+**Fase atual:** Fase 5 — Histórico: cada tentativa de check-in fica registrada com a data, a hora, o resultado e o motivo, num arquivo JSON privado do app, com escrita atômica e retenção de 90 dias (ADR 0006). O registro não guarda a foto nem o embedding, e a similaridade só fica no flavor dev. O reconhecimento 1:1 compara o rosto com o cadastro cifrado no Keystore (ADR 0005).
 
-**Próximo passo:** Fase 5 — Histórico: registro dos check-ins com data, hora e resultado.
+**Próximo passo:** todas as fases do roadmap estão prontas. Falta adicionar o modelo, calibrar o limiar e testar no aparelho.
 
 **Modelo:** o repositório não traz o arquivo do modelo. Siga o [README da pasta de modelos](app/assets/modelos/README.md) e copie um MobileFaceNet TFLite para `app/assets/modelos/mobilefacenet.tflite`. Sem o arquivo, o app mostra "Modelo ausente". Depois, calibre o limiar com o procedimento do ADR 0005.
 
@@ -89,7 +89,7 @@ O app usa a mesma base de câmera da Fase 2 do [tradutor_visual](https://github.
 - [x] **Fase 2 — Prova de vida:** máquina de estados com 3 desafios aleatórios e timeout por desafio.
 - [x] **Fase 3 — Qualidade:** recusa de captura com rosto pequeno, inclinado ou com pouca luz.
 - [x] **Fase 4 — Reconhecimento:** cadastro do rosto, geração do embedding e comparação 1:1.
-- [ ] **Fase 5 — Histórico:** registro dos check-ins com data, hora e resultado.
+- [x] **Fase 5 — Histórico:** registro dos check-ins com data, hora e resultado.
 
 ## Cuidados
 

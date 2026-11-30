@@ -12,6 +12,7 @@ import 'infra/fonte_de_rostos_nativa.dart';
 import 'infra/fonte_permissao_camera_nativa.dart';
 import 'infra/gerador_de_embedding_tflite.dart';
 import 'infra/repositorio_de_cadastro_seguro.dart';
+import 'infra/repositorio_de_historico_em_arquivo.dart';
 
 /// Ambiente do build (flavor). Nos testes, troque com `overrideWithValue`.
 final ambienteProvider = Provider<Ambiente>((ref) => Ambiente.atual);
@@ -167,3 +168,23 @@ final modeloProvider = FutureProvider.autoDispose<DisponibilidadeDoModelo>((
   }
   return disponibilidade;
 });
+
+// ---------------------------------------------------------------------------
+// Fase 5: histórico dos check-ins.
+// ---------------------------------------------------------------------------
+
+/// Uma instância só no app: a fila de escrita do repositório (veja
+/// `RepositorioDeHistoricoEmArquivo`) só põe em ordem as operações da mesma
+/// instância.
+final repositorioDeHistoricoProvider = Provider<RepositorioDeHistorico>(
+  (ref) => RepositorioDeHistoricoEmArquivo(relogio: ref.watch(relogioProvider)),
+);
+
+/// `autoDispose`: a tela de histórico lê o arquivo de novo a cada abertura e
+/// mostra os check-ins feitos desde a última vez.
+final historicoProvider = FutureProvider.autoDispose<List<RegistroDeCheckin>>(
+  (ref) => ref.watch(repositorioDeHistoricoProvider).listar(),
+  // Um erro de leitura mostra a mensagem. Tentar de novo sozinho não
+  // conserta um arquivo de versão nova.
+  retry: (_, _) => null,
+);
